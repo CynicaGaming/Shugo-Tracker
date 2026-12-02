@@ -1,7 +1,7 @@
 // Shugo Tracker (Electron): the window, and the Python core running behind it.
 //
 // Portable: everything lives in folders next to ShugoTracker.exe (data, cache, logs), Chromium's own cache too.
-const { app, BrowserWindow, Menu, dialog, ipcMain, nativeImage, screen, shell } = require("electron");
+const { app, BrowserWindow, Menu, Notification, dialog, ipcMain, nativeImage, screen, shell } = require("electron");
 const { spawn } = require("child_process");
 const fs = require("fs");
 const path = require("path");
@@ -75,6 +75,8 @@ function startCore() {
   readline.createInterface({ input: core.stdout }).on("line", (line) => {
     let msg;
     try { msg = JSON.parse(line); } catch { return; }    // not JSON: ignore
+    if (msg.event === "status.fetch") { statusFetch(msg.data); return; }        // (for this process, not the windows)
+    if (msg.event === "status.alert") statusAlert(msg.data);                     // (and on to the window: its sound)
     try {
       if (msg.event === "game") gameIcon(!!msg.data?.running);
       else if (msg.result && typeof msg.result.game === "boolean" && "nearby" in msg.result) gameIcon(msg.result.game);   // (init)
@@ -95,6 +97,52 @@ function startCore() {
     if (!quitting) win?.webContents.send("core", { event: "core_exit", data: code });
   });
 }
+/* ───── Status tab: the server status page and its alerts (shugotracker/status.py) ───── */
+// The page sits behind Cloudflare, which the core's plain requests can't pass: a hidden window loads it like a
+// browser (ads and trackers blocked), the core's script reads the server table out of it, and it goes back to
+// the core as status.table.
+let statusBusy = false, statusFiltered = false;
+async function statusFetch({ url, js }) {
+  if (statusBusy) return;
+  statusBusy = true;
+  const t0 = Date.now();
+  const w = new BrowserWindow({ show: false, width: 1280, height: 900,
+    webPreferences: { partition: "persist:status", contextIsolation: true, sandbox: true } });
+  if (!statusFiltered) {
+    statusFiltered = true;
+    w.webContents.session.webRequest.onBeforeRequest((d, cb) => {
+      let host = "";
+      try { host = new URL(d.url).hostname; } catch { /* ignore */ }
+      const ok = /(^|\.)gaming\.tools$|(^|\.)cloudflare\.com$/.test(host) || d.url.startsWith("data:");
+      cb({ cancel: !ok || ["image", "media", "font"].includes(d.resourceType) });
+    });
+  }
+  let raw = null, error = null;
+  try {
+    await w.loadURL(url);
+    while (Date.now() - t0 < 45000) {
+      raw = await w.webContents.executeJavaScript(js, true);
+      if (raw?.ok && raw.rows?.length) break;
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+    if (!raw?.ok) error = raw?.challenge ? "Blocked by the Cloudflare check" : "No server table on the status page";
+  } catch (e) {
+    error = e.message || String(e);
+  } finally {
+    if (!w.isDestroyed()) w.destroy();
+    statusBusy = false;
+  }
+  if (error) winLog(`status page: ${error}`);
+  toCore({ method: "status.table", params: error ? { error } : { raw, ms: Date.now() - t0 } });
+}
+// A Windows notification (silent: the window plays your alert sound); clicking it opens the Status tab.
+function statusAlert(a) {
+  if (!Notification.isSupported()) return;
+  const n = new Notification({ title: a.title, body: a.body, silent: true });
+  n.on("click", () => { reveal(); win?.webContents.send("core", { event: "status.open", data: a.open || null }); });
+  n.show();
+}
+
 const routes = new Map();                               // core request id -> {window, its own id}
 let nextId = 1;
 function fromWindow(wc, msg) {

@@ -141,6 +141,25 @@ const fs = require("fs");
     await sp.screenshot({ path: path.join(out, "popout-search.png") });
     if (!(await sp.$(".row"))) log.push("pop out search: no results");
   }
+  // Status tab: servers (demo data), a bell, the boards and a post
+  await page.bringToFront().catch(() => {});
+  await page.click(".tabs .tab:has-text('Status')");
+  await page.waitForSelector(".st-row", { timeout: 5000 }).catch(() => log.push("status: no servers"));
+  await shot("status-servers", 600);
+  await page.click(".st-row .st-bell >> nth=0").catch(() => log.push("status: no bell"));
+  await page.waitForTimeout(400);
+  if (!(await page.$(".st-row .st-bell.on"))) log.push("status: the bell didn't turn on");
+  await page.click(".st-filters .seg button:has-text('Europe')");
+  await page.click(".st-filters .pill:has-text('Asmodian')");
+  await shot("status-filtered", 400);
+  if (await page.$$eval(".st-row .side", (els) => els.some((e) => !e.classList.contains("asmodian")))) log.push("status: faction filter let others through");
+  await page.click(".st-filters .seg button:has-text('Europe')");
+  await page.click(".st-filters .pill:has-text('Asmodian')");
+  await page.click(".st-subs button:has-text('Patch Notes')");
+  await shot("status-patch-notes", 500);
+  await page.click(".st-note >> nth=0");
+  await page.waitForSelector(".st-reader h1", { timeout: 5000 }).catch(() => log.push("status: the post didn't open"));
+  await shot("status-post", 400);
   fs.writeFileSync(path.join(out, "log.txt"), log.join("\n") || "OK");
   await app.close();
 })().catch((e) => { console.error(e); process.exit(1); });

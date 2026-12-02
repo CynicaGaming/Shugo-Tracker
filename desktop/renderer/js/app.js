@@ -1,4 +1,4 @@
-// The window: title bar, Search / Favorites / Nearby / Recent lists, the PVP Log, menus, footer. Profile and Settings open
+// The window: title bar, Search / Favorites / Nearby / Recent lists, the PVP Log, the Status tab (status.js), menus, footer. Profile and Settings open
 // in place of the list (profile.js, settings.js).
 import { MOBILE, call, on, track, trackTime, win } from "./bridge.js";
 import { CLASSES, CLASS_COLORS, COL_LABELS, COL_MENU, DEFAULT_COLUMNS, ICONS, LOGO, REGION_NAMES, ago, clear,
@@ -9,7 +9,8 @@ import { SettingsView } from "./settings.js";
 import { AboutView } from "./about.js";
 import { FinderView } from "./finder.js";
 import { PvpFoe, PvpHud, PvpList } from "./pvp.js";
-import { nearbyChanged } from "./alert.js";
+import { nearbyChanged, playAlert } from "./alert.js";
+import { StatusView, overall, unread } from "./status.js";
 
 const ROW = 38;
 const S = {                                    // everything the window shows
@@ -20,6 +21,7 @@ const S = {                                    // everything the window shows
   nearby: { enabled: false, state: "", rows: [], recent: [] },
   game: true,                                  // AION 2 running: the logo is grey while it isn't
   update: { state: "idle" },                   // the self-updater (desktop/updater.js)
+  status: {},                                  // the Status tab: servers and boards (shugotracker/status.py)
 };
 export const app = { S, win, call, save, openProfile, closeScreen, myChar, pickMine, refreshList: () => list.render(),
   openFoe: (id) => openFoe(id), enableNearby: () => enableNearby() };
@@ -41,7 +43,8 @@ function paintTitlebar() {
   const me0 = myChar(), up0 = S.update;
   const sig = JSON.stringify([S.screen, S.mode, S.favorites.length, S.nearby.enabled, S.nearby.rows.length,
     S.nearby.recent.length, up0.state, up0.latest, Math.round((up0.progress || 0) * 100), up0.clicked,
-    S.cfg.always_on_top, me0?.key, me0?.portrait, me0?.name, me0?.server_name, S.my.slots.some(Boolean), S.game]);
+    S.cfg.always_on_top, me0?.key, me0?.portrait, me0?.name, me0?.server_name, S.my.slots.some(Boolean), S.game,
+    overall(S.status.summary).cls, unread(S.status, "notice_en") + unread(S.status, "update_en")]);
   if (sig === titleSig) return;
   titleSig = sig;
   clear(titlebar);
@@ -54,7 +57,7 @@ function paintTitlebar() {
     : h("span.logo", { class: S.game ? "" : "idle", html: LOGO }));
   const tabs = h("div.tabs");
   if (S.screen !== "list") {
-    const back = { profile: { search: "Search", favorites: "Favorites", nearby: "Nearby", recent: "Recent", pvp: "PVP" }[S.mode], foe: "PVP", settings: "Back", about: "Back", finder: S.my.slots.some(Boolean) ? "Back" : "Skip" }[S.screen];
+    const back = { profile: { search: "Search", favorites: "Favorites", nearby: "Nearby", recent: "Recent", pvp: "PVP", status: "Status" }[S.mode], foe: "PVP", settings: "Back", about: "Back", finder: S.my.slots.some(Boolean) ? "Back" : "Skip" }[S.screen];
     tabs.append(h("button.tab.back", { onClick: closeScreen }, icon("back"), back));
   } else {
     const t = (mode, label, count) => h("button.tab", { class: S.mode === mode ? "on" : "", onClick: () => setMode(mode),
@@ -65,6 +68,13 @@ function paintTitlebar() {
     else if (S.nearby.enabled) tabs.append(t("nearby", "Nearby", S.nearby.rows.length || ""), t("recent", "Recent", S.nearby.recent.length || ""));
     else tabs.append(t("nearby", "Nearby"));
     if (!MOBILE) tabs.append(t("pvp", "PVP"));
+    // Status: a dot in the servers' colour (green all up, red down, amber maintenance), and a green blip for new posts
+    const o = overall(S.status.summary), news = unread(S.status, "notice_en") + unread(S.status, "update_en");
+    const st = t("status", h("span.st-label", {}, "Status"));
+    st.title = "Status";
+    st.prepend(h("span.st-tabstate", { class: o.cls, title: o.text }));
+    if (news) st.append(h("span.st-tabdot"));
+    tabs.append(st);
   }
   titlebar.append(tabs, h("span.grow"));
   if (MOBILE) { titlebar.append(meButton()); return; }
@@ -154,7 +164,7 @@ function closeScreen() {
   render();
 }
 
-let profile = null, settings = null, finder = null, foe = null, pvpList = null, about = null;
+let profile = null, settings = null, finder = null, foe = null, pvpList = null, about = null, statusView = null;
 /** PVP Log: one opponent's fights. */
 function openFoe(id) {
   track("pvp_foe");
@@ -935,6 +945,10 @@ function render() {
     pvpList ??= new PvpList(app);
     pvpList.load();
     view.append(pvpList.el);
+  } else if (S.mode === "status") {
+    statusView ??= new StatusView(app);
+    statusView.paint();
+    view.append(statusView.el);
   } else {
     if (S.mode === "search") view.append(h("div.searchbox", {}, icon("search"), searchInput));
     if (S.mode !== "nearby" || S.nearby.enabled) view.append(filtersBar(), list.head);
@@ -945,6 +959,26 @@ function render() {
   paintFooter();
 }
 app.render = render;
+app.paintTitlebar = paintTitlebar;
+
+/* ═════ Status tab events (shugotracker/status.py) ═════ */
+on("status", (d) => {
+  if (POP) return;
+  S.status = d;
+  if (S.mode === "status" && S.screen === "list") statusView?.update();
+  paintTitlebar();
+});
+// an alert: your alert sound (the PC also shows a notification); on the phone the notification makes its own
+on("status.alert", () => { if (!POP && !MOBILE) playAlert(S.cfg); });
+// a notification was clicked: the Status tab (and the post it was about)
+on("status.open", (d) => {
+  if (POP) return;
+  profile?.destroy(); profile = null; settings = null; finder = null; about = null; foe?.destroy(); foe = null;
+  S.screen = "list"; S.mode = "status";
+  statusView ??= new StatusView(app);
+  render();
+  statusView.open(d);
+});
 
 // A phone has no hover: a tap is the hover (tooltips show on a tap, and go on the next tap, or a second tap on
 // the same thing).
@@ -971,6 +1005,7 @@ if (MOBILE) {
 window.__shugoBack = () => {
   if (document.querySelector(".menu")) { closeMenus(); return true; }
   if (S.screen !== "list") { closeScreen(); return true; }
+  if (S.mode === "status" && statusView?.back()) return true;      // (out of a post first)
   if (S.mode !== "search") { setMode("search"); return true; }
   return false;
 };
@@ -979,13 +1014,16 @@ window.__shugoBack = () => {
 (async () => {
   const init = await call("init");
   if (!POP) call("usage.state", { screen: `${screen.width}x${screen.height}`, scale: devicePixelRatio || 1 }).catch(() => {});
-  if (MOBILE && !["search", "favorites"].includes(S.mode)) S.mode = "search";
+  if (MOBILE && !["search", "favorites", "status"].includes(S.mode)) S.mode = "search";
   if (LIST_POP) S.mode = POP;                           // a popped-out list is always that tab
   Object.assign(S, { cfg: init.config, version: init.version, demo: init.demo, regions: init.regions,
     favorites: init.favorites, my: init.my, nearby: init.nearby || S.nearby, game: init.game !== false });
   if (!POP) nearbyChanged(S.nearby, S.cfg);
   for (const c of init.favorites) S.chars.set(c.key, c);
   S.update = { ...(await win.update("state")) };
+  if (!POP) S.status = await call("status.state").catch(() => ({}));
+  const tab = new URLSearchParams(location.search).get("tab");       // (CI's checks open a tab)
+  if (tab === "status" && !POP) S.mode = "status";
   if (!POP) win.setAlwaysOnTop(S.cfg.always_on_top !== false);   // (a pop-out has its own, set by the window)
   paintClock();
   if (Array.isArray(S.cfg.columns) && !S.cfg.columns.includes("area") && !S.cfg.area_column_added && !POP) {

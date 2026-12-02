@@ -1,0 +1,141 @@
+/* The Status tab (js/status.js): servers, Announcements, Patch Notes. Built from app.css's tokens. */
+
+.status { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.st-top { padding-top: 8px; }
+.st-subs button { position: relative; }
+.st-dot, .tab .st-tabdot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--green);
+  box-shadow: 0 0 6px var(--green); margin-left: 6px; vertical-align: 2px; }
+
+/* the headline card */
+.st-head { padding: 0 12px 8px; }
+.st-card { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--line); --sc: var(--faint); }
+.st-card.up { --sc: var(--green); }
+.st-card.down { --sc: var(--red); }
+.st-card.maintenance { --sc: #f0b44c; }
+.st-card:not(.unknown) { background: linear-gradient(90deg, color-mix(in srgb, var(--sc) 12%, var(--panel)), var(--panel) 70%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sc) 24%, transparent); }
+.st-card .grow { flex: 1; min-width: 0; }
+.st-big { font-size: 15px; font-weight: 700; color: #fff; }
+.st-sub { font-size: 12px; color: var(--dim); margin-top: 1px; }
+.st-sub b { color: var(--text-2); font-weight: 600; }
+.st-ring { width: 34px; height: 34px; flex: none; }
+.st-ring circle { fill: none; stroke-width: 3.5; }
+.st-ring .track { stroke: rgba(255, 255, 255, 0.07); }
+.st-ring .val { stroke: var(--sc); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset 0.4s; }
+.st-when { display: flex; align-items: center; gap: 2px; color: var(--faint); font-size: 11px; white-space: nowrap; align-self: flex-start; margin: -4px -6px 0 0; }
+.st-refresh svg { width: 14px; height: 14px; }
+.st-refresh.spin svg { animation: st-spin 0.9s linear infinite; }
+@keyframes st-spin { to { transform: rotate(360deg); } }
+.st-error { margin-top: 8px; padding: 7px 10px; border-radius: 6px; font-size: 12px; color: #ffb0ab;
+  background: color-mix(in srgb, var(--red) 10%, #0e131c); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--red) 35%, transparent); }
+
+/* filters */
+.st-filters .seg button { font-size: 12.5px; }
+.st-search { flex: 1; min-width: 0; height: 26px; margin: 0; padding: 0 9px; border-radius: 999px; }
+.st-search svg { width: 13px; height: 13px; }
+.st-search input { font-size: 12.5px; }
+.st-watched.on { color: var(--gold); }
+
+/* the server list */
+.st-list { padding: 0 6px 12px; }
+.st-group { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px;
+  background: var(--bg); box-shadow: 0 -2px 0 var(--bg); color: var(--dim); font-size: 11.5px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.6px; }
+.st-group::after { content: ""; order: 1; flex: 1; height: 1px; background: var(--line); }
+.st-group .gc { order: 2; text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--faint); }
+.st-group .gc.bad { color: var(--red); }
+.st-row { position: relative; display: grid; grid-template-columns: 8px minmax(0, 1fr) auto 64px 28px; gap: 10px; align-items: center;
+  min-height: 38px; padding: 4px 4px 4px 14px; border-radius: var(--radius); }
+.st-row + .st-row { margin-top: 1px; }
+.st-row:hover { background: var(--hover); }
+.st-row.down { background: linear-gradient(90deg, color-mix(in srgb, var(--red) 9%, transparent), transparent 55%); }
+.st-row.maintenance { background: linear-gradient(90deg, color-mix(in srgb, #f0b44c 7%, transparent), transparent 55%); }
+.st-row .side { position: absolute; left: 3px; top: 8px; bottom: 8px; width: 3px; border-radius: 2px; background: var(--faint); }
+.st-row .side.elyos { background: var(--elyos); }
+.st-row .side.asmodian { background: var(--asmo); }
+.st-dotstate { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+.st-dotstate.up { background: var(--green); box-shadow: 0 0 7px color-mix(in srgb, var(--green) 70%, transparent); }
+.st-dotstate.down { background: var(--red); box-shadow: 0 0 7px color-mix(in srgb, var(--red) 70%, transparent); }
+.st-dotstate.maintenance { background: #f0b44c; box-shadow: 0 0 7px rgba(240, 180, 76, 0.7); }
+.st-name { min-width: 0; }
+.st-name .nl { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.st-name .n { font-weight: 600; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-note { font-size: 11.5px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; }
+.st-row.down .st-note { color: #ff9a94; }
+.st-row.maintenance .st-note { color: #f0b44c; }
+.st-row .tag { font-size: 10px; font-weight: 700; line-height: 15px; padding: 0 5px; border-radius: 3px; flex: none; white-space: nowrap;
+  color: var(--dim); background: rgba(255, 255, 255, 0.06); }
+.st-row .tag.ea { color: var(--gold); background: rgba(232, 196, 106, 0.13); }
+.st-row .tag.new { color: var(--green); background: color-mix(in srgb, var(--green) 14%, transparent); }
+.st-row .tag.restricted { color: #ff9a94; background: color-mix(in srgb, var(--red) 13%, transparent); }
+.st-pop { display: flex; flex-direction: column; gap: 3px; }
+.st-pop .st-popbar { height: 4px; margin: 0; padding: 0; background: rgba(255, 255, 255, 0.06); border-radius: 2px; overflow: hidden; }
+.st-pop .st-popbar i { display: block; height: 100%; border-radius: 2px; background: var(--green); }
+.st-pop .st-popbar i.mid { background: var(--gold); }
+.st-pop .st-popbar i.high { background: var(--red); }
+.st-pop .pct { font-size: 10.5px; color: var(--dim); text-align: right; font-variant-numeric: tabular-nums; }
+.st-queue { display: flex; align-items: center; gap: 4px; font-size: 11.5px; color: #f0b44c; font-variant-numeric: tabular-nums; }
+.st-queue svg { width: 13px; height: 13px; display: block; }
+.st-bell { color: var(--faint); }
+.st-bell svg { width: 15px; height: 15px; }
+.st-bell.on { color: var(--gold); }
+
+/* boards */
+.st-notes { padding: 0 6px 12px; }
+.st-note { display: block; width: 100%; text-align: left; border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
+  position: relative; padding: 10px 10px 10px 14px; border-radius: var(--radius); }
+.st-note + .st-note { margin-top: 1px; }
+.st-note:hover { background: var(--hover); }
+.st-note .t { font-weight: 600; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-note.unread .t { color: #fff; }
+.st-note.unread::before { content: ""; position: absolute; left: 3px; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--gold); }
+.st-note .d { font-size: 11.5px; color: var(--faint); margin-top: 2px; }
+
+/* reading a post */
+.st-readerwrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.st-rhead { display: flex; align-items: center; gap: 8px; padding: 8px 8px; border-bottom: 1px solid var(--line); }
+.st-rhead .grow { flex: 1; min-width: 0; }
+.st-rhead .t { font-weight: 700; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-rhead .d { font-size: 11.5px; color: var(--faint); }
+.st-reader { padding: 12px 16px 28px; user-select: text; line-height: 1.6; color: var(--text-2); }
+.st-reader img { max-width: 100%; height: auto; border-radius: 6px; display: block; margin: 8px 0; }
+.st-reader a { color: var(--gold); }
+.st-reader strong, .st-reader b { color: #fff; }
+.st-reader table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 12px; }
+.st-reader td, .st-reader th { border: 1px solid var(--line-2); padding: 6px 8px; vertical-align: top; }
+.st-reader th, .st-reader tr:first-child td { background: var(--panel-2); }
+.st-reader ul, .st-reader ol { padding-left: 20px; margin: 4px 0; }
+.st-reader .fr-toc { border-radius: 8px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); padding: 8px 12px; margin: 8px 0; font-size: 12px; }
+.st-reader [style*="color"] { color: inherit !important; }
+.st-reader [style*="background"] { background: transparent !important; }
+.st-reader [style*="font-size"] { font-size: inherit !important; }
+.st-reader h1, .st-reader h2, .st-reader h3, .st-reader h4 { color: #fff; margin: 20px 0 6px; line-height: 1.3; }
+.st-reader h1 { font-size: 16px; color: var(--gold); padding-bottom: 6px; border-bottom: 1px solid var(--line-2); }
+.st-reader h2 { font-size: 14.5px; }
+.st-reader h3 { font-size: 13px; color: var(--text); }
+
+/* the phone: a little more room to tap */
+.mobile .st-row { min-height: 44px; }
+.mobile .st-bell { width: 36px; height: 36px; }
+
+/* the title bar's Status tab: a dot in the servers' colour */
+.tab .st-tabstate { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: var(--faint); }
+.tab .st-tabstate.up { background: var(--green); }
+.tab .st-tabstate.down { background: var(--red); box-shadow: 0 0 6px var(--red); }
+.tab .st-tabstate.maintenance { background: #f0b44c; }
+
+/* a narrow window: tighter tabs, and the Status tab down to its dot; the tab strip gives way before the window's own
+   buttons (pin, you, minimize, close) ever do */
+html:not(.mobile) .titlebar .tabs { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+@media (max-width: 560px) { html:not(.mobile) .titlebar .tab { padding: 0 5px; } }
+@media (max-width: 470px) {
+  html:not(.mobile) .titlebar { gap: 3px; }
+  html:not(.mobile) .titlebar .tab { padding: 0 4px; font-size: 12.5px; }
+  html:not(.mobile) .titlebar .tab .st-label { display: none; }
+  html:not(.mobile) .titlebar .tab .st-tabstate { margin-right: 0; width: 9px; height: 9px; }
+}
+@media (max-width: 400px) {
+  html:not(.mobile) .titlebar { padding-left: 8px; }
+  html:not(.mobile) .titlebar .tab { padding: 0 3px; font-size: 12px; }
+}

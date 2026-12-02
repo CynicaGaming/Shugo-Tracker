@@ -84,8 +84,15 @@ jobs:
             adb shell input keyevent KEYCODE_BACK
             sleep 3
             adb exec-out screencap -p > shots/back.png
+            # Status tab: the hidden WebView loads the live status page (Cloudflare) and the core reads its table
+            adb shell am force-stop gg.cynica.shugotracker
+            adb shell am start -n gg.cynica.shugotracker/.MainActivity -e tab status
+            sleep 75
+            adb exec-out screencap -p > shots/status.png
             adb logcat -d > shots/logcat.txt
             grep -E "python|chromium|Shugo|AndroidRuntime" shots/logcat.txt | tail -200 > shots/app-log.txt || true
+            adb shell run-as gg.cynica.shugotracker sh -c 'cat files/logs/*.log' > shots/core-log.txt 2>/dev/null || true
+            grep -h "status" shots/core-log.txt | tail -20 || true
             ! grep -q "FATAL EXCEPTION" shots/logcat.txt
       - uses: actions/upload-artifact@v4
         if: always()

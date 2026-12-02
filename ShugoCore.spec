@@ -5,6 +5,7 @@ import os
 hidden = ["lz4.block", "psutil"]
 skill_data = [("shugotracker/data/skills.json.gz", "shugotracker/data")] \
     if os.path.exists("shugotracker/data/skills.json.gz") else []
+skill_data += [("shugotracker/data/status_demo.json", "shugotracker/data")]   # Status tab demo data (--demo)
 
 a = Analysis(
     ["shugo_core.py"],

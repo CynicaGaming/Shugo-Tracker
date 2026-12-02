@@ -88,6 +88,13 @@ export class SettingsView {
       toggle(cfg.usage_stats !== false, (v) => save("usage_stats", v))));
     win.update("freshen").then((u) => { if (u) { S.update = { ...S.update, ...u }; this.paintUpdate(); } });
 
+    // Status tab alerts (shugotracker/status.py); a bell on a server alerts for that server
+    el.append(h("div.bar", {}, "Server Status"));
+    const alertToggle = (key, def) => toggle(cfg[key] ?? def, (v) => { save(key, v); if (v) window.AndroidCore?.askNotify?.(); });
+    el.append(row("Servers Going Down", alertToggle("status_notify_down", false)));
+    el.append(row("New Announcements", alertToggle("status_notify_news", false)));
+    el.append(row("New Patch Notes", alertToggle("status_notify_patch", true)));
+
     if (!MOBILE) this.buildDesktop(el, { row, toggle, steps });
   }
 

@@ -1,15 +1,27 @@
 package gg.cynica.shugotracker
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
 import androidx.webkit.WebViewAssetLoader
 import com.chaquo.python.PyObject
@@ -24,10 +36,16 @@ class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var core: PyObject
     private val pool = Executors.newFixedThreadPool(4)
+    private val ui = Handler(Looper.getMainLooper())
+    private var statusWeb: WebView? = null
+    private var statusBusy = false
 
     inner class Poster {
         @Suppress("unused")            // called from Python
         fun post(line: String) {
+            // Status tab (shugotracker/status.py): the core asks us to load the status page, and sends its alerts
+            if (line.contains("\"event\":\"status.fetch\"")) { ui.post { statusFetch(JSONObject(line).getJSONObject("data")) }; return }
+            if (line.contains("\"event\":\"status.alert\"")) statusAlert(JSONObject(line).getJSONObject("data"))
             web.post { web.evaluateJavascript("window.__shugoIn && window.__shugoIn(${JSONObject.quote(line)})", null) }
         }
 
@@ -46,13 +64,89 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun openUrl(url: String) { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+
+        /** A bell or a Status alert was turned on: ask for permission to post notifications (Android 13+). */
+        @JavascriptInterface
+        fun askNotify() {
+            if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                ui.post { requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7) }
+        }
+    }
+
+    /* ───── Status tab: the server status page sits behind Cloudflare, which the core's plain requests can't pass.
+       A hidden WebView loads it like a browser, the core's script reads the server table out of it, and it goes
+       back to the core as status.table. ───── */
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun statusFetch(data: JSONObject) {
+        if (statusBusy) return
+        statusBusy = true
+        val url = data.getString("url")
+        val js = data.getString("js")
+        val t0 = System.currentTimeMillis()
+        val w = statusWeb ?: WebView(this).also {
+            it.settings.javaScriptEnabled = true
+            it.settings.domStorageEnabled = true
+            it.settings.blockNetworkImage = true
+            it.alpha = 0f
+            (web.parent as ViewGroup).addView(it, 0, FrameLayout.LayoutParams(1, 1))   // behind the page, 1 px
+            statusWeb = it
+        }
+        fun done(params: JSONObject) {
+            statusBusy = false
+            w.loadUrl("about:blank")
+            val msg = JSONObject().put("method", "status.table").put("params", params)
+            pool.execute { core.callAttr("send", msg.toString()) }
+        }
+        fun poll() {
+            w.evaluateJavascript(js) { result ->
+                val raw = try { JSONObject(result) } catch (e: Exception) { null }
+                val ms = System.currentTimeMillis() - t0
+                when {
+                    raw != null && raw.optBoolean("ok") && (raw.optJSONArray("rows")?.length() ?: 0) > 0 ->
+                        done(JSONObject().put("raw", raw).put("ms", ms))
+                    ms > 45000 -> done(JSONObject().put("error",
+                        if (raw?.optBoolean("challenge") == true) "Blocked by the Cloudflare check" else "No server table on the status page"))
+                    else -> ui.postDelayed({ poll() }, 1500)
+                }
+            }
+        }
+        w.webViewClient = object : WebViewClient() {
+            private var started = false
+            override fun onPageFinished(view: WebView, u: String) {
+                if (!started && u.startsWith("http")) { started = true; ui.postDelayed({ poll() }, 800) }
+            }
+        }
+        w.loadUrl(url)
+    }
+
+    private fun statusAlert(a: JSONObject) {
+        val nm = getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel("status") == null)
+            nm.createNotificationChannel(NotificationChannel("status", "Server Status", NotificationManager.IMPORTANCE_DEFAULT))
+        val open = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra("status_open", (a.optJSONObject("open") ?: JSONObject()).toString())
+        val tap = PendingIntent.getActivity(this, a.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val n = NotificationCompat.Builder(this, "status")
+            .setSmallIcon(R.mipmap.ic_launcher).setContentTitle(a.optString("title")).setContentText(a.optString("body"))
+            .setContentIntent(tap).setAutoCancel(true).build()
+        try { NotificationManagerCompat.from(this).notify((System.currentTimeMillis() % 100000).toInt(), n) } catch (e: SecurityException) { /* not allowed */ }
+    }
+
+    /** Opened from a Status notification: show the Status tab (and the post it was about). */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val open = intent.getStringExtra("status_open") ?: return
+        val line = JSONObject().put("event", "status.open").put("data", JSONObject(open).takeIf { it.length() > 0 } ?: JSONObject.NULL)
+        web.post { web.evaluateJavascript("window.__shugoIn && window.__shugoIn(${JSONObject.quote(line.toString())})", null) }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         web = WebView(this)
-        setContentView(web)
+        val root = FrameLayout(this)
+        root.addView(web, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        setContentView(root)
         core = Python.getInstance().getModule("shugotracker.mobile")
         core.callAttr("start", filesDir.absolutePath, Poster())
         // the page is served from https://appassets.androidplatform.net/ (ES modules don't load from file://)
@@ -71,7 +165,9 @@ class MainActivity : Activity() {
                 return true
             }
         }
-        val q = intent.getStringExtra("q")?.let { "?q=" + Uri.encode(it) } ?: ""     // (a search to start with: CI's check)
+        // (CI's checks: a search to start with, or a tab)
+        val q = listOfNotNull(intent.getStringExtra("q")?.let { "q=" + Uri.encode(it) }, intent.getStringExtra("tab")?.let { "tab=" + Uri.encode(it) })
+            .joinToString("&").let { if (it.isEmpty()) "" else "?$it" }
         web.loadUrl("https://appassets.androidplatform.net/assets/www/index.html$q")
     }
 

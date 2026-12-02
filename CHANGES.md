@@ -2,6 +2,11 @@
 
 Each release's notes come from its section here (shown in Settings → Updates). Keep each line short.
 
+## 2.9.0
+- New: the Status tab shows every server (up, down or in maintenance, how full it is, the login queue) with EA, New and Creation Restricted tags, and Announcements and Patch Notes you can read in the app. It replaces the separate AION 2 Server Status app
+- New: ring a server's bell to get a notification when it goes down or comes back. Settings → Server Status can also notify you when servers start going down and when there are new Announcements or Patch Notes. On Android too
+- Fixed: in a narrow window, the tabs no longer push the pin, minimize and close buttons out of view
+
 ## 2.8.3
 - Expanded usage statistics
 

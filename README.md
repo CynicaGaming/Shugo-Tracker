@@ -90,6 +90,18 @@ each with its own opacity, click-through and lock. An **Enemy Alert** can play a
 </tr>
 </table>
 
+## Server Status
+
+The **Status** tab shows every AION 2 server: up, down or in maintenance, how full it is, and its login queue.
+Servers are tagged **EA** (Early Access), **New** and **Creation Restricted**, and you can filter by region and faction.
+The tab's dot is green when every server is up, red when some are down and amber during maintenance.
+
+Ring the **bell** on a server to get a notification when it goes down or comes back. You can also get one when
+servers start going down, and when new **Announcements** or **Patch Notes** are posted. Both boards can be read
+right in the app.
+
+<sub>Server status comes from the community page aion2.gaming.tools; Announcements and Patch Notes come from NCSOFT's official boards.</sub>
+
 ## Android
 
 <p align="center">
@@ -97,7 +109,7 @@ each with its own opacity, click-through and lock. An **Enemy Alert** can play a
 </p>
 
 The same search and profiles on your phone: **every region, every tab, the same game-style tooltips** —
-tap an item, stat or skill to see it. Favorites and your own characters work just like on the desktop.
+tap an item, stat or skill to see it. Favorites, your own characters and the **Status** tab (with its notifications) work just like on the desktop.
 
 It updates itself the same way too: **Download**, then **Install**, from Settings → Updates.
 

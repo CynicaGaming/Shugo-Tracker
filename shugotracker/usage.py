@@ -28,7 +28,7 @@ ENDPOINT = "https://shugo-stats.android-bryant.workers.dev/v1/ping"
 CORE_EVENTS = ("session", "search", "search_filtered", "profile", "profile_refresh", "favorite", "unfavorite",
                "nearby_on", "pvp", "my_char", "error", "error_search", "error_profile")
 # counted by the window (rpc usage.count): only these names are accepted from it
-WINDOW_EVENTS = ("tab_search", "tab_favorites", "tab_nearby", "tab_recent", "tab_pvp",
+WINDOW_EVENTS = ("tab_search", "tab_favorites", "tab_nearby", "tab_recent", "tab_pvp", "tab_status",
                  "ptab_gear", "ptab_skills", "ptab_daevanion", "ptab_stats", "ptab_cosmetics", "ptab_titles",
                  "tooltip", "compare", "popout", "update", "settings", "about", "link", "columns", "sort", "filter",
                  "pvp_foe", "finder", "alert")

@@ -20,6 +20,14 @@ DEFAULTS = {
     "forget_after_s": 900,          # Nearby: drop players not seen for this long
     "opcodes": {},                  # Nearby: overrides if a game patch moves them (see protocol.Opcodes)
     "usage_stats": True,            # anonymous usage statistics (usage.py); Settings → Share Usage Statistics
+    # Status tab (status.py)
+    "status_watched": [],           # servers with their bell on: alert when they go down / come back
+    "status_notify_down": False,    # alert when servers start going down (maintenance)
+    "status_notify_news": False,    # alert on a new Announcement
+    "status_notify_patch": True,    # alert on new Patch Notes
+    "status_seen": {},              # board -> the newest post you've seen (the tab's green dot)
+    "status_region": "",            # Servers filters ("" = all)
+    "status_faction": "",
 }
 RECENT_CHOICES = (50, 100, 250, 500, 1000, 0)
 AUTOCLEAR_CHOICES = (0, 60, 300, 900, 1800, 3600)

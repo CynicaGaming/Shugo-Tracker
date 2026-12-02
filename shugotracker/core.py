@@ -98,6 +98,9 @@ class Core:
         self.game = True if demo else self._game_running()   # AION 2 running (the window greys its logo when not)
         self._stop = threading.Event()
         threading.Thread(target=self._watch_nearby, name="nearby-watch", daemon=True).start()
+        from .status import attach as attach_status
+        self.status = attach_status(self)          # the Status tab: servers, Announcements, Patch Notes
+        self.status.start()
         try:
             os.remove(os.path.join(self.cache, "nearby_state.json"))   # (2.3.12 saved the list there)
         except OSError:
