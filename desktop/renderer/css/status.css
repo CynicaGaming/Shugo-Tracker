@@ -16,7 +16,7 @@
 .st-card:not(.unknown) { background: linear-gradient(90deg, color-mix(in srgb, var(--sc) 12%, var(--panel)), var(--panel) 70%);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sc) 24%, transparent); }
 .st-card .grow { flex: 1; min-width: 0; }
-.st-big { font-size: 15px; font-weight: 700; color: #fff; }
+.st-big { font-size: 15px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st-sub { font-size: 12px; color: var(--dim); margin-top: 1px; }
 .st-sub b { color: var(--text-2); font-weight: 600; }
 .st-ring { width: 34px; height: 34px; flex: none; }
@@ -59,8 +59,8 @@
 .st-dotstate.down { background: var(--red); box-shadow: 0 0 7px color-mix(in srgb, var(--red) 70%, transparent); }
 .st-dotstate.maintenance { background: #f0b44c; box-shadow: 0 0 7px rgba(240, 180, 76, 0.7); }
 .st-name { min-width: 0; }
-.st-name .nl { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.st-name .n { font-weight: 600; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-name .nl { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; min-width: 0; }
+.st-name .n { font-weight: 600; color: #fff; white-space: nowrap; }      /* the name stays whole; tags wrap under it */
 .st-note { font-size: 11.5px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; }
 .st-row.down .st-note { color: #ff9a94; }
 .st-row.maintenance .st-note { color: #f0b44c; }
@@ -138,4 +138,12 @@ html:not(.mobile) .titlebar .tabs { flex: 0 1 auto; min-width: 0; overflow: hidd
 @media (max-width: 400px) {
   html:not(.mobile) .titlebar { padding-left: 8px; }
   html:not(.mobile) .titlebar .tab { padding: 0 3px; font-size: 12px; }
+}
+
+/* a small phone: the region bar scrolls sideways instead of cutting a region off */
+@media (max-width: 400px) {
+  .st-filters .seg { overflow-x: auto; scrollbar-width: none; }
+  .st-filters .seg::-webkit-scrollbar { display: none; }
+  .st-filters .seg button { flex: 1 0 auto; padding: 0 8px; }
+  .st-when { flex-direction: column; align-items: flex-end; }
 }
