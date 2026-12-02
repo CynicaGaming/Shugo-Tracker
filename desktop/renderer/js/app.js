@@ -1030,7 +1030,7 @@ window.__shugoBack = () => {
     save("columns", [...S.cfg.columns, "area"]); save("area_column_added", true);   // (new in 2.6.2: shown once)
   }
   const q = new URLSearchParams(location.search).get("q");
-  if (!POP && !q && !S.my.slots.some(Boolean) && !S.cfg.setup_done && !S.demo) openFinder(0);   // first start: find yourself
+  if (!POP && !q && !tab && !S.my.slots.some(Boolean) && !S.cfg.setup_done && !S.demo) openFinder(0);   // first start: find yourself
   else render();
   if (q) { searchInput.value = q; runSearch(q); }
   window.__app = app;                       // (screenshots / debugging)
