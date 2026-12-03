@@ -7,7 +7,62 @@ let open = [];                       // [top menu, its submenu]
 export function closeMenus() {
   open.forEach((m) => m.remove());
   open = [];
+  endGrace();
 }
+
+/* ───── the five-point safe area ─────
+   Heading from a row to its submenu, the pointer cuts across the rows below or above it. So when it leaves a row
+   whose submenu is open, the area between where it left (one point) and the submenu's four corners (four more) is
+   safe: while the pointer travels inside it, the rows it crosses don't take over, so any straight path into the
+   submenu keeps it open. Leaving the area, or resting on a row for SETTLE_MS, hands over at once. */
+const SETTLE_MS = 50;
+let grace = null;                    // {poly, pending: the row under the pointer, waiting to take over, timer}
+let pointer = { x: 0, y: 0 };
+
+function hull(pts) {                 // the convex hull (Andrew's monotone chain), counter-clockwise
+  pts = [...pts].sort((a, b) => a.x - b.x || a.y - b.y);
+  const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const half = (list) => {
+    const out = [];
+    for (const p of list) {
+      while (out.length >= 2 && cross(out[out.length - 2], out[out.length - 1], p) <= 0) out.pop();
+      out.push(p);
+    }
+    out.pop();
+    return out;
+  };
+  return [...half(pts), ...half([...pts].reverse())];
+}
+function inside(p, poly) {           // ray casting
+  let hit = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j];
+    if ((a.y > p.y) !== (b.y > p.y) && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) hit = !hit;
+  }
+  return hit;
+}
+function startGrace(exit, sub) {
+  const r = sub.getBoundingClientRect();
+  grace = { poly: hull([exit, { x: r.left, y: r.top }, { x: r.right, y: r.top }, { x: r.right, y: r.bottom }, { x: r.left, y: r.bottom }]),
+    pending: null, timer: 0 };
+}
+function endGrace() {
+  if (!grace) return;
+  clearTimeout(grace.timer);
+  const p = grace.pending;
+  grace = null;
+  p?.();
+}
+function settle() {                  // the pointer came to rest on a row: that row takes over
+  clearTimeout(grace.timer);
+  grace.timer = setTimeout(endGrace, SETTLE_MS);
+}
+addEventListener("mousemove", (e) => {
+  pointer = { x: e.clientX, y: e.clientY };
+  if (!grace) return;
+  if (!inside(pointer, grace.poly)) endGrace();
+  else if (grace.pending) settle();
+}, true);
 
 function place(el, x, y, alignRight, besideOf, roomRight = 0) {
   document.body.append(el);
@@ -37,15 +92,30 @@ function build(items, level) {
       it.submenu ? h("span.arrow", {}, "›") : null,
       it.onRemove ? h("span.x", { title: "", onClick: (e) => { e.stopPropagation(); it.onRemove(); } }, "×") : null);
     if (!off) {
-      row.addEventListener("mouseenter", () => {
+      const take = () => {               // this row takes over: its submenu opens, any other closes
         el.querySelectorAll(".item.open").forEach((r) => r.classList.remove("open"));
         if (open[level + 1]) { open[level + 1].remove(); open.length = level + 1; }
         if (it.submenu) {
           row.classList.add("open");
           const sub = build(typeof it.submenu === "function" ? it.submenu() : it.submenu, level + 1);
+          sub.addEventListener("mouseenter", () => { if (grace) { grace.pending = null; endGrace(); } });
           open[level + 1] = sub;
           place(sub, 0, 0, false, row);
         }
+      };
+      row.addEventListener("mouseenter", (e) => {
+        pointer = { x: e.clientX, y: e.clientY };
+        if (grace && open[level + 1] && !row.classList.contains("open") && inside(pointer, grace.poly)) {
+          grace.pending = take;            // crossing on the way to the submenu: wait (see the safe area above)
+          settle();
+          return;
+        }
+        if (grace) { grace.pending = null; endGrace(); }
+        take();
+      });
+      row.addEventListener("mouseleave", (e) => {
+        if (grace?.pending === take) grace.pending = null;   // (passed over without stopping)
+        if (row.classList.contains("open") && open[level + 1]) startGrace({ x: e.clientX, y: e.clientY }, open[level + 1]);
       });
       if (!it.submenu) row.addEventListener("click", () => { closeMenus(); it.onClick?.(); });
     }

@@ -2,6 +2,9 @@
 
 Each release's notes come from its section here (shown in Settings → Updates). Keep each line short.
 
+## 2.11.3
+- Submenus stay open while you head into them: moving diagonally across the rows below no longer swaps or closes the submenu, and resting on a row still switches right away
+
 ## 2.11.2
 - Security: Electron updated (33 → 45, with a current Chromium); windows can only show the app's own pages, links open only web addresses in your browser, and updates are never installed without a matching checksum
 - Tidied: unused code and styles removed; new Privacy, Security and Development pages on GitHub
