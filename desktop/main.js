@@ -136,11 +136,16 @@ async function statusFetch({ url, js }) {
   toCore({ method: "status.table", params: error ? { error } : { raw, ms: Date.now() - t0 } });
 }
 // A Windows notification (silent: the window plays your alert sound); clicking it opens the Status tab.
+const toasts = new Set();                               // (kept until closed, or Windows drops their click)
 function statusAlert(a) {
-  if (!Notification.isSupported()) return;
-  const n = new Notification({ title: a.title, body: a.body, silent: true });
+  if (!Notification.isSupported()) { winLog("notifications: not supported here"); return; }
+  const n = new Notification({ title: a.title, body: a.body, silent: true, icon: nativeImage.createFromPath(EXE) });
+  toasts.add(n);
   n.on("click", () => { reveal(); win?.webContents.send("core", { event: "status.open", data: a.open || null }); });
+  n.on("close", () => toasts.delete(n));
+  n.on("failed", (_e, err) => { toasts.delete(n); winLog(`notifications: failed: ${err}`); });
   n.show();
+  winLog(`notifications: shown "${a.title}"`);
 }
 
 const routes = new Map();                               // core request id -> {window, its own id}
@@ -457,8 +462,27 @@ function relaunchAsAdmin() {
   }));
 }
 
+const APP_ID = "com.cynicagaming.shugotracker";
+if (process.platform === "win32") app.setAppUserModelId(APP_ID);
+/** Windows only shows an app's notifications when a Start menu shortcut carries its app id. A portable app has no
+ *  installer to make one, so the app keeps "Shugo Tracker" in the Start menu pointing at itself (its exe changes
+ *  name with every update). */
+function notificationShortcut() {
+  if (process.platform !== "win32" || DEV) return;
+  try {
+    const lnk = path.join(app.getPath("appData"), "Microsoft", "Windows", "Start Menu", "Programs", "Shugo Tracker.lnk");
+    let cur = null;
+    try { cur = shell.readShortcutLink(lnk); } catch { /* none yet */ }
+    if (cur && cur.target === EXE && cur.appUserModelId === APP_ID) return;
+    const ok = shell.writeShortcutLink(lnk, cur ? "replace" : "create",
+      { target: EXE, cwd: ROOT, appUserModelId: APP_ID, description: "Shugo Tracker", icon: EXE, iconIndex: 0 });
+    winLog(`notifications: Start menu shortcut ${ok ? "set" : "couldn't be set"}`);
+  } catch (e) { winLog(`notifications: shortcut: ${e.message}`); }
+}
+
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);                       // no hidden menu bar for Alt to wake up
+  notificationShortcut();
   winLog(`──── Shugo Tracker ${app.getVersion()} started${process.argv.includes("--after-update") ? " after an update" : ""}`);
   startCore();
   createWindow();

@@ -115,6 +115,16 @@ jobs:
                 Select-String "icon|error|exception" | ForEach-Object { "window: $($_.Line)" } | Add-Content shots\log.txt
               $bad = Get-Content (Join-Path $dir "logs\shugo-window_*.log") -ErrorAction SilentlyContinue | Select-String "main error"
               if ($bad) { $bad | ForEach-Object { Write-Output "::error title=window::$($_.Line)" }; $failed = $true }
+              # Windows notifications: the Start menu shortcut with the app's id (a portable app has no installer)
+              $lnk = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Shugo Tracker.lnk"
+              $aumid = ""
+              if (Test-Path $lnk) {
+                $sh = New-Object -ComObject Shell.Application
+                $item = $sh.Namespace((Split-Path $lnk)).ParseName((Split-Path $lnk -Leaf))
+                $aumid = $item.ExtendedProperty("System.AppUserModel.ID")
+              }
+              "notifications shortcut: $(Test-Path $lnk) ($aumid)" | Add-Content shots\log.txt
+              if (-not (Test-Path $lnk) -or $aumid -ne "com.cynicagaming.shugotracker") { Write-Output "::error title=notifications::no Start menu shortcut with the app id ($aumid)"; $failed = $true }
             }
             Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith($dir) } | Stop-Process -Force -ErrorAction SilentlyContinue
             Start-Sleep 2

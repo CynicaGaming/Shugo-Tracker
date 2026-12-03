@@ -2,6 +2,11 @@
 
 Each release's notes come from its section here (shown in Settings → Updates). Keep each line short.
 
+## 2.10.2
+- Fixed: Windows notifications for Server Status show again (the app now keeps a Start menu shortcut, which Windows needs to show them)
+- Settings: Enemy Alert Cooldown, Notification Volume and Notification Sound (the volume and sound are used by every notification)
+- Removed: the Servers Going Down notification; the bell on a server is how to follow it
+
 ## 2.10.1
 - Changed: Server Status opens from the logo (top left); its corner dot shows the servers, a blip marks new posts
 - Changed: an update shows as a blip on your button and a mark on Settings in its menu

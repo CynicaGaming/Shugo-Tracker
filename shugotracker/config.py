@@ -22,7 +22,6 @@ DEFAULTS = {
     "usage_stats": True,            # anonymous usage statistics (usage.py); Settings → Share Usage Statistics
     # Status tab (status.py)
     "status_watched": [],           # servers with their bell on: alert when they go down / come back
-    "status_notify_down": False,    # alert when servers start going down (maintenance)
     "status_notify_news": False,    # alert on a new Announcement
     "status_notify_patch": True,    # alert on new Patch Notes
     "status_seen": {},              # board -> the newest post you've seen (the tab's green dot)
@@ -37,7 +36,7 @@ OPACITY_MIN = 0.3                   # never so faint that you lose the window
 RETIRED = ("pill_pos", "overlay", "idle_opacity", "opacity", "opacity_focused", "opacity_unfocused",
            "opacity_full_on_hover", "requests_per_second", "detail_workers", "region", "faction", "max_level_only",
            "stat_details", "start_with_windows", "layout", "close_to_tray", "borderless", "update_repo",
-           "pvp_within_s", "update_check_s")
+           "pvp_within_s", "update_check_s", "status_notify_down")
 
 _write_lock = threading.Lock()
 

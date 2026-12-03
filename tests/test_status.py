@@ -53,20 +53,20 @@ class Alerts(unittest.TestCase):
         self.all_up = [{**s, "state": "up"} for s in self.base]
 
     def test_watched_only(self):
-        a = st.build_alerts(self.base, self.all_up, {"eu|elyos|nezekan"}, False)
+        a = st.build_alerts(self.base, self.all_up, {"eu|elyos|nezekan"})
         self.assertEqual([x["title"] for x in a], ["Nezekan Is Up"])
 
-    def test_going_down(self):
+    def test_only_watched_servers_alert(self):
+        # 2.10.2: no "Servers Going Down" for everyone; the bells decide
         down = [{**s, "state": "down"} if s["name"] == "Siel" else s for s in self.all_up]
-        self.assertEqual([x["title"] for x in st.build_alerts(self.all_up, down, set(), True)], ["Servers Going Down"])
-        self.assertEqual(st.build_alerts(self.all_up, down, set(), False), [])
+        self.assertEqual(st.build_alerts(self.all_up, down, set()), [])
 
     def test_first_snapshot_is_quiet(self):
-        self.assertEqual(st.build_alerts([], self.all_up, {s["id"] for s in self.all_up}, True), [])
+        self.assertEqual(st.build_alerts([], self.all_up, {s["id"] for s in self.all_up}), [])
 
     def test_many_collapse(self):
         many = [{**self.all_up[0], "id": f"x{i}", "name": f"S{i}"} for i in range(6)]
-        a = st.build_alerts(many, [{**x, "state": "maintenance"} for x in many], {x["id"] for x in many}, False)
+        a = st.build_alerts(many, [{**x, "state": "maintenance"} for x in many], {x["id"] for x in many})
         self.assertEqual([x["title"] for x in a], ["6 Servers Changed"])
 
 

@@ -197,8 +197,8 @@ def label(s: dict) -> str:
     return f"{s['name']} ({REGION_NAMES.get(s['region_code'], s['region'])}{' · ' + s['faction'] if s['faction'] else ''})"
 
 
-def build_alerts(prev: list[dict] | None, nxt: list[dict], watched: set[str], notify_down: bool) -> list[dict]:
-    """Alerts for a new snapshot: your watched servers changing, and (optionally) servers starting to go down."""
+def build_alerts(prev: list[dict] | None, nxt: list[dict], watched: set[str]) -> list[dict]:
+    """Alerts for a new snapshot: your watched servers (the bells) changing."""
     if not prev:
         return []
     alerts = []
@@ -211,10 +211,6 @@ def build_alerts(prev: list[dict] | None, nxt: list[dict], watched: set[str], no
         for c in changes:
             alerts.append({"title": f"{c['server']['name']} {STATE_TEXT[c['to']]}", "body": f"{label(c['server'])} — was {c['from']}",
                            "kind": "up" if c["to"] == "up" else "down"})
-    b, a = summary(prev), summary(nxt)
-    if notify_down and b["down"] + b["maintenance"] == 0 and a["down"] + a["maintenance"] > 0:
-        alerts.append({"title": "Servers Entering Maintenance" if a["maintenance"] and not a["down"] else "Servers Going Down",
-                       "body": f"{a['down'] + a['maintenance']} of {a['total']} servers are not up", "kind": "down"})
     return alerts
 
 
@@ -329,7 +325,7 @@ class Status:
                 self._push()
                 return
             cfg = self.core.cfg
-            alerts = build_alerts(self.servers, servers, set(cfg.get("status_watched") or []), bool(cfg.get("status_notify_down")))
+            alerts = build_alerts(self.servers, servers, set(cfg.get("status_watched") or []))
             for c in diff(self.servers, servers):
                 self.log(f"status: {c['server']['id']} {c['from']} -> {c['to']}")
             self.servers, self.checked_at, self.error = servers, time.time(), None

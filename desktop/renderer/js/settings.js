@@ -91,7 +91,6 @@ export class SettingsView {
     // Status tab alerts (shugotracker/status.py); a bell on a server alerts for that server
     el.append(h("div.bar", {}, "Server Status"));
     const alertToggle = (key, def) => toggle(cfg[key] ?? def, (v) => { save(key, v); if (v) window.AndroidCore?.askNotify?.(); });
-    el.append(row("Servers Going Down", alertToggle("status_notify_down", false)));
     el.append(row("New Announcements", alertToggle("status_notify_news", false)));
     el.append(row("New Patch Notes", alertToggle("status_notify_patch", true)));
 
@@ -118,16 +117,17 @@ export class SettingsView {
     el.append(row("Auto-Clear", ...steps(AUTOCLEAR, cfg.nearby_autoclear_s ?? 0, (v) => save("nearby_autoclear_s", v))));
     el.append(row("Recent Players", ...steps(RECENT, cfg.recent_max ?? 250, (v) => { cfg.recent_max = v; call("recent.max", { n: v }); })));
 
-    // Notifications: the enemy alert (a sound when an enemy shows up, at most once per "Alert Cooldown")
+    // Notifications: the enemy alert (a sound when an enemy shows up, at most once per "Enemy Alert Cooldown"), and the
+    // volume and sound every notification plays
     el.append(h("div.bar", {}, "Notifications"));
     el.append(row("Enemy Alert", toggle(!!cfg.alert_enemy, (v) => save("alert_enemy", v))));
-    el.append(row("Alert Cooldown", ...steps(ALERT_EVERY, cfg.alert_cooldown_s ?? 30, (v) => save("alert_cooldown_s", v))));
+    el.append(row("Enemy Alert Cooldown", ...steps(ALERT_EVERY, cfg.alert_cooldown_s ?? 30, (v) => save("alert_cooldown_s", v))));
     const vol = Math.round((cfg.alert_volume ?? 0.8) * 100);
     const volOut = h("span", { style: { minWidth: "44px", textAlign: "right" } }, `${vol}%`);
-    el.append(row("Alert Volume", h("input", { type: "range", min: 0, max: 100, value: vol, style: { width: "150px" },
+    el.append(row("Notification Volume", h("input", { type: "range", min: 0, max: 100, value: vol, style: { width: "150px" },
       onInput: (e) => { volOut.textContent = `${e.target.value}%`; },
       onChange: (e) => { save("alert_volume", e.target.value / 100); playAlert(cfg); } }), volOut));
-    // Alert Sound: the built-in sounds, or Custom… (pick a file)
+    // Notification Sound: the built-in sounds, or Custom… (pick a file)
     const pick = h("select.select", { onChange: async (e) => {
       const v = e.target.value;
       if (v === "pick") {
@@ -153,7 +153,7 @@ export class SettingsView {
     paintPlay(isPlaying());
     this.offPlay?.();
     this.offPlay = onPlaying(paintPlay);
-    el.append(row("Alert Sound", err, pick, play));
+    el.append(row("Notification Sound", err, pick, play));
 
   }
 }
