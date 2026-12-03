@@ -2,6 +2,9 @@
 
 Each release's notes come from its section here (shown in Settings → Updates). Keep each line short.
 
+## 2.12.2
+- Android: the profile menu opens under the profile button instead of jumping to the left; Switch Character drops down below its row
+
 ## 2.12.1
 - Cleaner look: status lights and tiles no longer glow, group headings and tags use normal capitals, server tags (EA, New, Creation Restricted) are quiet outlines, and PVP rows drop their colored washes
 

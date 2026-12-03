@@ -69,11 +69,13 @@ function place(el, x, y, alignRight, besideOf, roomRight = 0) {
   const r = el.getBoundingClientRect(), W = innerWidth, H = innerHeight;
   if (besideOf) {
     const p = besideOf.getBoundingClientRect();
-    x = p.right + 2;
     y = Math.min(p.top - 4, H - r.height - 4);
+    if (p.right + 2 + r.width <= W - 4) x = p.right + 2;
+    else if (p.left - r.width - 2 >= 4) x = p.left - r.width - 2;
+    else { x = p.right - r.width; y = Math.min(p.bottom + 2, H - r.height - 4); }   // no room either side (a phone): drop below its row
   } else {
     if (alignRight) x -= r.width;
-    x = Math.min(x, W - 4 - r.width - roomRight);
+    if (r.width + roomRight <= W - 8) x = Math.min(x, W - 4 - r.width - roomRight);   // else its submenu opens to the left
     if (y + r.height > H - 4) y = Math.max(4, y - r.height);
   }
   el.style.left = `${Math.max(4, Math.min(x, W - r.width - 4))}px`;
@@ -131,7 +133,7 @@ export function showMenu(items, x, y, { alignRight = false } = {}) {
   closeMenus();
   const el = build(items, 0);
   open = [el];
-  // submenus always open to the right: move the menu left when there isn't room beside it for the widest one
+  // submenus open to the right: move the menu left for the widest one, if the window is wide enough for both
   let subW = 0;
   for (const it of items) {
     if (!it?.submenu) continue;
