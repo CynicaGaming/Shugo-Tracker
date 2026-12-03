@@ -68,7 +68,10 @@ the exe. It then starts the exe on Windows and takes screenshots of every screen
 - **Windows:** `python -m PyInstaller --noconfirm --clean ShugoCore.spec` from the repository root, then
   `desktop/build-exe.ps1`.
 - **Android:** `gradle -p android assembleRelease` (needs the Android SDK). The core and the page are copied in at
-  build time.
+  build time. Built on your own machine, the APK is signed with the debug key. Releases are signed in CI with the
+  release key, which lives only in the repository's Actions secrets (`ANDROID_KEYSTORE_B64`,
+  `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`). Every release must use that same key, or Android won't install it
+  as an update.
 
 ## Releasing
 

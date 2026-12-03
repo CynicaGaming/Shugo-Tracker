@@ -127,6 +127,7 @@ jobs:
   android:
     needs: release
     uses: ./.github/workflows/android.yml
+    secrets: inherit                        # (the Android signing key)
     with:
       version: ${{ needs.release.outputs.version }}
 

@@ -192,6 +192,7 @@ No account, no sign-in. Character data comes from NCSOFT's public AION 2 site. A
 
 1. On your phone, **[download Shugo Tracker for Android](https://github.com/CynicaGaming/Shugo-Tracker/releases/download/v2.11.3/Shugo-Tracker-2.11.3-Android.apk)**.
 2. Open it. The first time, Android asks you to allow installs from your browser — allow it, then tap **Install**.
+3. Had Shugo Tracker on your phone before 2.12.0? Uninstall it first, just this once: the app is now signed with a new key, so the old one can't update to it.
 
 ## Frequently Asked Questions
 

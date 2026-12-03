@@ -24,19 +24,23 @@ android {
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
     signingConfigs {
-        // Every release must be signed with the same key, or Android won't install it over the last one.
-        // The key lives in the repo (android/shugo-release.jks); ANDROID_KEYSTORE_* can point at another.
-        create("release") {
-            storeFile = file(System.getenv("ANDROID_KEYSTORE_FILE") ?: "../shugo-release.jks")
-            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: "shugotracker"
-            keyAlias = System.getenv("ANDROID_KEY_ALIAS") ?: "shugo"
-            keyPassword = System.getenv("ANDROID_KEY_PASSWORD") ?: "shugotracker"
+        // Every release must be signed with the same key, or Android won't install it over the last one. The key is a
+        // GitHub Actions secret (never in the repository): the workflow writes it to ANDROID_KEYSTORE_FILE for the
+        // build. Without it (a build on your own machine) the APK is signed with the debug key instead.
+        val ks = System.getenv("ANDROID_KEYSTORE_FILE")
+        if (ks != null && file(ks).exists()) {
+            create("release") {
+                storeFile = file(ks)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS") ?: "shugo"
+                keyPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            }
         }
     }
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }

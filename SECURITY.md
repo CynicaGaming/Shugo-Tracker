@@ -36,5 +36,6 @@ repository, rather than in a public issue. Include what you found, how to reprod
 ## Known limitations
 
 - The Windows exe isn't code-signed yet, so Windows SmartScreen warns the first time it runs.
-- The Android signing key is kept in this repository (`android/shugo-release.jks`) so that CI can sign every release
-  with it. Install Shugo Tracker only from this repository's releases: someone else could sign an APK with the same key.
+- Until 2.11.3 the Android signing key was kept in this repository, so it's public. From 2.12.0 the app is signed
+  with a new key kept only as a GitHub Actions secret. An APK signed with the old key can't install over 2.12.0 or
+  later. Install Shugo Tracker only from this repository's releases.

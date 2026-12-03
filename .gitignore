@@ -14,3 +14,7 @@ logs/
 desktop/node_modules/
 desktop/dist/
 !desktop/build/
+
+# signing keys never go in the repository
+*.jks
+*.keystore

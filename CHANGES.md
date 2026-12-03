@@ -2,6 +2,9 @@
 
 Each release's notes come from its section here (shown in Settings → Updates). Keep each line short.
 
+## 2.12.0
+- Android: Shugo Tracker is now signed with a new, private key. **Uninstall the Android app and install this version once**: the update from inside the app can't install over the old one. Your favorites and settings on the phone start fresh; Windows isn't affected
+
 ## 2.11.3
 - Submenus stay open while you head into them: moving diagonally across the rows below no longer swaps or closes the submenu, and resting on a row still switches right away
 
