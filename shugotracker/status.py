@@ -36,7 +36,8 @@ REGION_CODES = {
     "asia": "as", "as": "as",
 }
 REGION_NAMES = {"nae": "NA East", "naw": "NA West", "eu": "Europe", "la": "Latin America", "as": "Asia"}
-STATE_TEXT = {"up": "Is Up", "down": "Is Down", "maintenance": "Is In Maintenance", "unknown": "Status Unknown"}
+WAS = {"up": "online", "down": "offline", "maintenance": "in maintenance", "unknown": "unknown"}
+STATE_TEXT = {"up": "Is Online", "down": "Is Offline", "maintenance": "Is In Maintenance", "unknown": "Status Unknown"}
 
 # The JavaScript the host runs inside the status page: the server table as plain data. (The hosts read it from
 # here, through rpc_status_init, so there is one copy.)
@@ -205,11 +206,11 @@ def build_alerts(prev: list[dict] | None, nxt: list[dict], watched: set[str]) ->
     changes = [c for c in diff(prev, nxt) if c["server"]["id"] in watched]
     if len(changes) > 4:
         up = sum(1 for c in changes if c["to"] == "up")
-        parts = ([f"{up} Up"] if up else []) + ([f"{len(changes) - up} Down Or In Maintenance"] if len(changes) - up else [])
+        parts = ([f"{up} Online"] if up else []) + ([f"{len(changes) - up} Offline Or In Maintenance"] if len(changes) - up else [])
         alerts.append({"title": f"{len(changes)} Servers Changed", "body": ", ".join(parts), "kind": "down" if len(changes) - up else "up"})
     else:
         for c in changes:
-            alerts.append({"title": f"{c['server']['name']} {STATE_TEXT[c['to']]}", "body": f"{label(c['server'])} — was {c['from']}",
+            alerts.append({"title": f"{c['server']['name']} {STATE_TEXT[c['to']]}", "body": f"{label(c['server'])} — was {WAS.get(c['from'], c['from'])}",
                            "kind": "up" if c["to"] == "up" else "down"})
     return alerts
 

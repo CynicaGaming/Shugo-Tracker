@@ -811,7 +811,7 @@ const CLOCKS = ["ST", "LT", "Both"];                  // a click goes to the nex
 const clock = h("span.clock", { onClick: () => { save("clock", CLOCKS[(CLOCKS.indexOf(S.cfg.clock) + 1) % CLOCKS.length]); paintClock(); } });
 footer.append(status, clock);
 function paintClock() {
-  const opts = { month: "2-digit", day: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false };
+  const opts = { month: "2-digit", day: "2-digit", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true };
   const now = new Date();
   const st = new Intl.DateTimeFormat("en-US", { ...opts, timeZone: "America/New_York" }).format(now).replace(",", "");
   const lt = new Intl.DateTimeFormat("en-US", opts).format(now).replace(",", "");

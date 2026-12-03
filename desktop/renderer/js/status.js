@@ -15,15 +15,15 @@ const QUEUE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "");
 const fmtTime = (t) => (t ? new Date(t * 1000).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "");
 
-/** The headline for the whole list: All Servers Up, 3 Servers Down, Maintenance… and its colour. */
+/** The headline for the whole list: All Servers Online, 3 Servers Offline, Maintenance… and its colour. */
 export function overall(sum) {
   if (!sum) return { cls: "unknown", text: "Waiting for Data" };
-  if (sum.down && sum.down === sum.total) return { cls: "down", text: "All Servers Down" };
+  if (sum.down && sum.down === sum.total) return { cls: "down", text: "All Servers Offline" };
   if (sum.maintenance && sum.maintenance + sum.down === sum.total) return { cls: "maintenance", text: "Maintenance" };
-  if (sum.down) return { cls: "down", text: `${sum.down} Server${sum.down > 1 ? "s" : ""} Down` };
+  if (sum.down) return { cls: "down", text: `${sum.down} Server${sum.down > 1 ? "s" : ""} Offline` };
   if (sum.maintenance) return { cls: "maintenance", text: `${sum.maintenance} in Maintenance` };
   if (!sum.all_up) return { cls: "unknown", text: "Status Unclear" };
-  return { cls: "up", text: "All Servers Up" };
+  return { cls: "up", text: "All Servers Online" };
 }
 
 /** How many posts on a board are newer than the newest one you've seen (the tab's green dot). */
@@ -114,10 +114,8 @@ export class StatusView {
     // one line: the servers' state, how many are up, when it was checked
     const card = h("div.st-line", { class: o.cls },
       h("span.st-linedot"), h("b", {}, o.text),
-      sum ? h("span.st-sub", {}, `${sum.up} of ${sum.total} up`, sum.maintenance ? ` · ${sum.maintenance} in maintenance` : "",
-        sum.down ? ` · ${sum.down} down` : "") : null,
       h("span.grow"),
-      h("span.st-when", {}, st.checking ? "Checking…" : st.checked_at ? `Checked ${fmtTime(st.checked_at)}` : ""),
+      h("span.st-when", {}, st.checking ? "Checking…" : st.checked_at ? `Last Checked ${fmtTime(st.checked_at)}` : ""),
       h("button.iconbtn.st-refresh", { class: st.checking ? "spin" : "", html: icon("refresh").innerHTML, title: "Refresh", onClick: () => call("status.refresh") }));
     const err = st.error ? h("div.st-error", {}, `Last check failed: ${st.error}`) : null;
 
@@ -158,9 +156,7 @@ export class StatusView {
       const g = servers.filter((s) => s.region_code === code)
         .sort((a, b) => order[a.state] - order[b.state] || a.faction_key.localeCompare(b.faction_key) || a.name.localeCompare(b.name));
       if (!g.length) continue;
-      const up = g.filter((s) => s.state === "up").length;
-      this.rows.append(h("div.st-group", {}, h("span", {}, REGIONS.find(([k]) => k === code)?.[1] || g[0].region || code),
-        h("span.gc", { class: up < g.length ? "bad" : "" }, `${up}/${g.length} Up`)));
+      this.rows.append(h("div.st-group", {}, h("span", {}, REGIONS.find(([k]) => k === code)?.[1] || g[0].region || code)));
       for (const s of g) this.rows.append(this.row(s, watched.has(s.id)));
     }
     this.rows.scrollTop = top;

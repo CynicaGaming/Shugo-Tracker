@@ -86,7 +86,7 @@ def attach(core) -> Notifications:
     if core.demo:                                              # (the preview and the screenshots: a few to show)
         now = time.time()
         for kind, title, body, ago in (
-                ("server_up", "Zikel Is Up", "NA East · Asmodian — was maintenance", 26 * 3600),
+                ("server_up", "Zikel Is Online", "NA East · Asmodian — was in maintenance", 26 * 3600),
                 ("news", "New Announcement", "Scheduled Maintenance on December 3", 7 * 3600),
                 ("update", "Update Available", "Version 2.11.0 is ready to download", 3 * 3600),
                 ("patch", "New Patch Note", "Update 1.4: Dark Poeta and Class Balance", 40 * 60),

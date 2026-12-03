@@ -2,6 +2,10 @@
 
 Each release's notes come from its section here (shown in Settings → Updates). Keep each line short.
 
+## 2.11.1
+- Server Status: All Servers Online / Offline (and servers Online / Offline in notifications); the up counts are gone; Last Checked
+- The clock shows AM/PM
+
 ## 2.11.0
 - New: notifications, on the bell beside your button: enemies spotted (with Enemy Alert on), updates, new patch notes and announcements, and your watched servers going up or down. The number shows how many are new; click one to go to it, or clear them
 - Changed: an update no longer puts a blip on your button (it's in the notifications, and marked on Settings)

@@ -54,7 +54,7 @@ class Alerts(unittest.TestCase):
 
     def test_watched_only(self):
         a = st.build_alerts(self.base, self.all_up, {"eu|elyos|nezekan"})
-        self.assertEqual([x["title"] for x in a], ["Nezekan Is Up"])
+        self.assertEqual([x["title"] for x in a], ["Nezekan Is Online"])
 
     def test_only_watched_servers_alert(self):
         # 2.10.2: no "Servers Going Down" for everyone; the bells decide
@@ -125,7 +125,7 @@ class StatusFlow(unittest.TestCase):
         up = {**RAW, "rows": [r if r[0]["plain"][0] != "Nezekan" else [r[0], cell("Online"), *r[2:]] for r in RAW["rows"]]}
         core.events.clear()
         core.rpc_status_table(raw=up)
-        self.assertIn(("status.alert", {"title": "Nezekan Is Up", "body": "Nezekan (Europe · Elyos) — was maintenance", "kind": "up"}), core.events)
+        self.assertIn(("status.alert", {"title": "Nezekan Is Online", "body": "Nezekan (Europe · Elyos) — was in maintenance", "kind": "up"}), core.events)
         self.assertEqual(core.events[-1][0], "status")
         # a broken answer keeps the last good list and says why
         core.rpc_status_table(error="Blocked by Cloudflare")
