@@ -2,6 +2,9 @@
 
 Each release's notes come from its section here (shown in Settings → Updates). Keep each line short.
 
+## 2.12.1
+- Cleaner look: status lights and tiles no longer glow, group headings and tags use normal capitals, server tags (EA, New, Creation Restricted) are quiet outlines, and PVP rows drop their colored washes
+
 ## 2.12.0
 - Android: Shugo Tracker is now signed with a new, private key. **Uninstall the Android app and install this version once**: the update from inside the app can't install over the old one. Your favorites and settings on the phone start fresh; Windows isn't affected
 

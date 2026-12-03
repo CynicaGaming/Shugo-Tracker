@@ -4,7 +4,7 @@
 .st-top { padding-top: 8px; }
 .st-subs button { position: relative; }
 .st-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--green);
-  box-shadow: 0 0 6px var(--green); margin-left: 6px; vertical-align: 2px; }
+  margin-left: 6px; vertical-align: 2px; }
 
 /* the headline: one line (see .st-line below) */
 .st-head { padding: 0 12px 8px; }
@@ -24,8 +24,7 @@
 /* the server list */
 .st-list { padding: 0 6px 12px; }
 .st-group { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px;
-  background: var(--bg); box-shadow: 0 -2px 0 var(--bg); color: var(--dim); font-size: 11.5px; font-weight: 600;
-  text-transform: uppercase; letter-spacing: 0.6px; }
+  background: var(--bg); box-shadow: 0 -2px 0 var(--bg); color: var(--dim); font-size: 12px; font-weight: 500; }
 .st-group::after { content: ""; order: 1; flex: 1; height: 1px; background: var(--line); }
 .st-row { position: relative; display: grid; grid-template-columns: 8px minmax(0, 1fr) auto 64px 28px; gap: 10px; align-items: center;
   min-height: 38px; padding: 4px 4px 4px 14px; border-radius: var(--radius); }
@@ -37,20 +36,17 @@
 .st-row .side.elyos { background: var(--elyos); }
 .st-row .side.asmodian { background: var(--asmo); }
 .st-dotstate { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
-.st-dotstate.up { background: var(--green); box-shadow: 0 0 7px color-mix(in srgb, var(--green) 70%, transparent); }
-.st-dotstate.down { background: var(--red); box-shadow: 0 0 7px color-mix(in srgb, var(--red) 70%, transparent); }
-.st-dotstate.maintenance { background: #f0b44c; box-shadow: 0 0 7px rgba(240, 180, 76, 0.7); }
+.st-dotstate.up { background: var(--green); }
+.st-dotstate.down { background: var(--red); }
+.st-dotstate.maintenance { background: #f0b44c; }
 .st-name { min-width: 0; }
 .st-name .nl { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; min-width: 0; }
 .st-name .n { font-weight: 600; color: #fff; white-space: nowrap; }      /* the name stays whole; tags wrap under it */
 .st-note { font-size: 11.5px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; }
 .st-row.down .st-note { color: #ff9a94; }
 .st-row.maintenance .st-note { color: #f0b44c; }
-.st-row .tag { font-size: 10px; font-weight: 700; line-height: 15px; padding: 0 5px; border-radius: 3px; flex: none; white-space: nowrap;
-  color: var(--dim); background: rgba(255, 255, 255, 0.06); }
-.st-row .tag.ea { color: var(--gold); background: rgba(232, 196, 106, 0.13); }
-.st-row .tag.new { color: var(--green); background: color-mix(in srgb, var(--green) 14%, transparent); }
-.st-row .tag.restricted { color: #ff9a94; background: color-mix(in srgb, var(--red) 13%, transparent); }
+.st-row .tag { font-size: 10.5px; font-weight: 500; line-height: 14px; padding: 0 5px; border-radius: 4px; flex: none; white-space: nowrap;
+  color: var(--dim); box-shadow: inset 0 0 0 1px var(--line-2); }
 .st-pop { display: flex; flex-direction: column; gap: 3px; }
 .st-pop .st-popbar { height: 4px; margin: 0; padding: 0; background: rgba(255, 255, 255, 0.06); border-radius: 2px; overflow: hidden; }
 .st-pop .st-popbar i { display: block; height: 100%; border-radius: 2px; background: var(--green); }
@@ -123,11 +119,11 @@ html:not(.mobile) .titlebar .tabs { flex: 0 1 auto; min-width: 0; overflow: hidd
 
 /* the servers' summary: one line */
 .st-line { display: flex; align-items: center; gap: 8px; min-height: 26px; margin: 0 2px; font-size: 12.5px; color: var(--dim); }
-.st-line b { color: #fff; font-weight: 700; white-space: nowrap; }
+.st-line b { color: #fff; font-weight: 600; white-space: nowrap; }
 .st-line .grow { flex: 1; min-width: 0; }
 .st-line .st-when { color: var(--faint); white-space: nowrap; font-size: 12px; }
 .st-line .st-refresh { width: 24px; height: 24px; }
 .st-linedot { width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--faint); }
-.st-line.up .st-linedot { background: var(--green); box-shadow: 0 0 8px var(--green); }
-.st-line.down .st-linedot { background: var(--red); box-shadow: 0 0 8px var(--red); }
-.st-line.maintenance .st-linedot { background: #f0b44c; box-shadow: 0 0 8px #f0b44c; }
+.st-line.up .st-linedot { background: var(--green); }
+.st-line.down .st-linedot { background: var(--red); }
+.st-line.maintenance .st-linedot { background: #f0b44c; }
