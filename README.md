@@ -92,9 +92,9 @@ each with its own opacity, click-through and lock. An **Enemy Alert** can play a
 
 ## Server Status
 
-The **Server Status** tab shows every AION 2 server: up, down or in maintenance, how full it is, and its login queue.
+Click the logo (top left) for **Server Status**: every AION 2 server: up, down or in maintenance, how full it is, and its login queue.
 Servers are tagged **EA** (Early Access), **New** and **Creation Restricted**, and you can filter by region and faction.
-The tab's dot is green when every server is up, red when some are down and amber during maintenance.
+The dot on the logo is green when every server is up, red when some are down and amber during maintenance.
 
 Ring the **bell** on a server to get a notification when it goes down or comes back. You can also get one when
 servers start going down, and when new **Announcements** or **Patch Notes** are posted. Both boards can be read

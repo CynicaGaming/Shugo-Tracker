@@ -3,7 +3,7 @@
 import { MOBILE, call, on, track, trackTime, win } from "./bridge.js";
 import { CLASSES, CLASS_COLORS, COL_LABELS, COL_MENU, DEFAULT_COLUMNS, ICONS, LOGO, REGION_NAMES, ago, clear,
   COL_GAP, COL_MIN, factionColor, fmtInt, h, icon, layoutColumns, sortChars } from "./dom.js";
-import { closeMenus, refreshOpenSub, showMenu } from "./menu.js";
+import { closeMenus, menuOpen, refreshOpenSub, showMenu } from "./menu.js";
 import { ProfileView } from "./profile.js";
 import { SettingsView } from "./settings.js";
 import { AboutView } from "./about.js";
@@ -48,13 +48,13 @@ function paintTitlebar() {
   if (sig === titleSig) return;
   titleSig = sig;
   clear(titlebar);
-  // An update waiting: a small green blip on the logo's corner (like an app badge); the logo then opens
-  // Settings → Updates.
-  const up = updateItem();
-  titlebar.append(up
-    ? h("button.logo.has-update", { class: [up.kind, S.game ? "" : "idle"].join(" "), title: up.label, html: LOGO,
-      onClick: () => { if (S.screen !== "settings") openSettings(); } }, h("i.blip"))
-    : h("span.logo", { class: S.game ? "" : "idle", html: LOGO }));
+  // The logo is Server Status: its corner dot is the servers' state (green all up, red down, amber maintenance), a
+  // green blip marks new announcements or patch notes. (It still goes grey while AION 2 isn't running.)
+  const o = overall(S.status.summary), news = unread(S.status, "notice_en") + unread(S.status, "update_en");
+  const onStatus = S.mode === "status" && S.screen === "list";
+  titlebar.append(h("button.logo.st-logo", { class: [S.game ? "" : "idle", onStatus ? "on" : ""].join(" "),
+    title: `Server Status · ${o.text}`, html: LOGO, onClick: () => { if (S.screen !== "list") closeScreen(); setMode("status"); } },
+    h("i.st-state", { class: o.cls }), news ? h("i.blip") : null));
   const tabs = h("div.tabs");
   if (S.screen !== "list") {
     const back = { profile: { search: "Search", favorites: "Search", nearby: "Nearby", recent: "Nearby", pvp: "PVP", status: "Server Status" }[S.mode], foe: "PVP", settings: "Back", about: "Back", finder: S.my.slots.some(Boolean) ? "Back" : "Skip" }[S.screen];
@@ -68,13 +68,7 @@ function paintTitlebar() {
     if (MOBILE) { /* the phone app has no game to read: no Nearby, Recent or PVP */ }
     else tabs.append(t("nearby", "Nearby", S.nearby.enabled ? S.nearby.rows.length || "" : ""));
     if (!MOBILE) tabs.append(t("pvp", "PVP"));
-    // Status: a dot in the servers' colour (green all up, red down, amber maintenance), and a green blip for new posts
-    const o = overall(S.status.summary), news = unread(S.status, "notice_en") + unread(S.status, "update_en");
-    const st = t("status", h("span.st-label", {}, "Server Status"));
-    st.title = "Server Status";
-    st.prepend(h("span.st-tabstate", { class: o.cls, title: o.text }));
-    if (news) st.append(h("span.st-tabdot"));
-    tabs.append(st);
+    // (Server Status is the logo, on the left)
   }
   titlebar.append(tabs, h("span.grow"));
   if (MOBILE) { titlebar.append(meButton()); return; }
@@ -88,10 +82,12 @@ function paintTitlebar() {
 
 function meButton() {
   const me = myChar();
-  const meBtn = h("button.mebtn", { onClick: (e) => { e.stopPropagation(); meMenu(meBtn); },
+  // an update waiting: a blip on your button, and an update mark on Settings in its menu
+  const meBtn = h("button.mebtn", { class: updateItem() ? "has-update" : "", onClick: (e) => { e.stopPropagation(); if (menuOpen()) closeMenus(); else meMenu(meBtn); },
     onMousedown: (e) => e.stopPropagation() },
     me?.portrait ? h("img", { src: me.portrait }) : h("span.ph", { html: ICONS.person, style: { color: "var(--dim)", padding: "3px" } }),
-    me ? h("span.nm", {}, `${me.name} · ${me.server_name}`) : null);
+    me ? h("span.nm", {}, `${me.name} · ${me.server_name}`) : null,
+    updateItem() ? h("i.blip", { class: updateItem().kind }) : null);
   return meBtn;
 }
 
@@ -115,7 +111,9 @@ function meMenu(anchor) {
   if (used.length) items.push({ label: "Switch Character", submenu: switchItems });
   const free = S.my.slots.findIndex((d) => !d);
   if (free >= 0) items.push({ label: used.length ? "Add Character" : "Find My Character", onClick: () => openFinder(free) });
-  items.push("-", { label: "Settings", onClick: openSettings }, { label: "About", onClick: openAbout });
+  const up = updateItem();
+  items.push("-", { label: "Settings", onClick: openSettings, badge: up ? ICONS.update : null, badgeClass: up?.kind || "" },
+    { label: "About", onClick: openAbout });
   showMenu(items, r.right, r.bottom + 2, { alignRight: true });
 }
 

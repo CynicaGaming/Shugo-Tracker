@@ -143,7 +143,7 @@ const fs = require("fs");
   }
   // Status tab: servers (demo data), a bell, the boards and a post
   await page.bringToFront().catch(() => {});
-  await page.click(".tabs .tab:has-text('Status')");
+  await page.click(".titlebar .st-logo");
   await page.waitForSelector(".st-row", { timeout: 5000 }).catch(() => log.push("status: no servers"));
   await shot("status-servers", 600);
   await page.click(".st-row .st-bell >> nth=0").catch(() => log.push("status: no bell"));

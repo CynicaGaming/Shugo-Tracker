@@ -2,6 +2,11 @@
 
 Each release's notes come from its section here (shown in Settings → Updates). Keep each line short.
 
+## 2.10.1
+- Changed: Server Status opens from the logo (top left); its corner dot shows the servers, a blip marks new posts
+- Changed: an update shows as a blip on your button and a mark on Settings in its menu
+- Clicking your button again closes its menu
+
 ## 2.10.0
 - Changed: four tabs instead of six: Search, Nearby, PVP and Server Status (Status is now Server Status)
 - Favorites live in Search: they show whenever the search box is empty, and the ☆ in the search box shows only favorites (typing then narrows them by name)

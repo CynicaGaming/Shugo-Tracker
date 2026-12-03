@@ -1,6 +1,7 @@
 // Right-click and dropdown menus: one open at a time, submenus beside their row, an optional × per row.
 import { h } from "./dom.js";
 
+export const menuOpen = () => open.length > 0;
 let open = [];                       // [top menu, its submenu]
 
 export function closeMenus() {
@@ -32,6 +33,7 @@ function build(items, level) {
     const row = h("div.item", { class: [off && "off", it.selected && "sel"].filter(Boolean).join(" ") },
       it.check !== undefined ? h("span.check", {}, it.check ? "✓" : "") : null,
       h("span.lab", {}, it.label),
+      it.badge ? h("span.badge", { class: it.badgeClass || "", html: it.badge }) : null,
       it.submenu ? h("span.arrow", {}, "›") : null,
       it.onRemove ? h("span.x", { title: "", onClick: (e) => { e.stopPropagation(); it.onRemove(); } }, "×") : null);
     if (!off) {
@@ -54,7 +56,7 @@ function build(items, level) {
   return el;
 }
 
-/** Show a menu at (x, y). items: {label, onClick, disabled, selected, check, submenu, onRemove} or "-". */
+/** Show a menu at (x, y). items: {label, onClick, disabled, selected, check, submenu, onRemove, badge (an icon)} or "-". */
 export function showMenu(items, x, y, { alignRight = false } = {}) {
   closeMenus();
   const el = build(items, 0);
