@@ -1,6 +1,6 @@
 // Enemy alert: a sound when an enemy shows up on Nearby, at most once per cooldown. The built-in chime is made
 // on the spot (no file); your own sound lives in data\sounds and is played at the volume you set.
-import { track as trackUsage, win } from "./bridge.js";
+import { call, track as trackUsage, win } from "./bridge.js";
 
 let ctx = null, custom = { file: null, buf: null }, last = 0, seen = new Set(), primed = false;
 const audio = () => (ctx ||= new AudioContext());
@@ -80,7 +80,8 @@ export async function playAlert(cfg) {
 /** Nearby changed: a sound if an enemy is new since last time (and the cooldown has passed). */
 export function nearbyChanged(nearby, cfg) {
   const enemies = new Set((nearby.enabled ? nearby.rows : []).filter((r) => r.side === "enemy").map((r) => r.char.name));
-  const fresh = [...enemies].some((n) => !seen.has(n));
+  const newNames = [...enemies].filter((n) => !seen.has(n));
+  const fresh = newNames.length > 0;
   seen = enemies;
   if (!primed) { primed = true; return; }                          // (the list the window opened with isn't news)
   if (!fresh || !cfg.alert_enemy) return;
@@ -89,4 +90,7 @@ export function nearbyChanged(nearby, cfg) {
   last = now;
   trackUsage("alert");
   playAlert(cfg);
+  // and into the notifications log
+  const names = newNames.slice(0, 3).join(", ") + (newNames.length > 3 ? ` and ${newNames.length - 3} more` : "");
+  call("notifications.add", { kind: "enemy", title: newNames.length > 1 ? "Enemies Nearby" : "Enemy Nearby", body: names, open: { nearby: true } }).catch(() => {});
 }

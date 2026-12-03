@@ -3,7 +3,7 @@
 import { MOBILE, call, on, track, trackTime, win } from "./bridge.js";
 import { CLASSES, CLASS_COLORS, COL_LABELS, COL_MENU, DEFAULT_COLUMNS, ICONS, LOGO, REGION_NAMES, ago, clear,
   COL_GAP, COL_MIN, factionColor, fmtInt, h, icon, layoutColumns, sortChars } from "./dom.js";
-import { closeMenus, menuOpen, refreshOpenSub, showMenu } from "./menu.js";
+import { closeMenus, menuOpen, refreshOpenSub, showMenu, showPanel } from "./menu.js";
 import { ProfileView } from "./profile.js";
 import { SettingsView } from "./settings.js";
 import { AboutView } from "./about.js";
@@ -22,6 +22,7 @@ const S = {                                    // everything the window shows
   game: true,                                  // AION 2 running: the logo is grey while it isn't
   update: { state: "idle" },                   // the self-updater (desktop/updater.js)
   status: {},                                  // the Status tab: servers and boards (shugotracker/status.py)
+  notes: { items: [], unread: 0 },             // the notifications log (shugotracker/notifications.py)
 };
 export const app = { S, win, call, save, openProfile, closeScreen, myChar, pickMine, refreshList: () => list.render(),
   openFoe: (id) => openFoe(id), enableNearby: () => enableNearby() };
@@ -44,7 +45,7 @@ function paintTitlebar() {
   const sig = JSON.stringify([S.screen, S.mode, S.favorites.length, S.nearby.enabled, S.nearby.rows.length,
     S.nearby.recent.length, up0.state, up0.latest, Math.round((up0.progress || 0) * 100), up0.clicked,
     S.cfg.always_on_top, me0?.key, me0?.portrait, me0?.name, me0?.server_name, S.my.slots.some(Boolean), S.game,
-    overall(S.status.summary).cls, unread(S.status, "notice_en") + unread(S.status, "update_en")]);
+    overall(S.status.summary).cls, unread(S.status, "notice_en") + unread(S.status, "update_en"), S.notes.unread]);
   if (sig === titleSig) return;
   titleSig = sig;
   clear(titlebar);
@@ -71,24 +72,80 @@ function paintTitlebar() {
     // (Server Status is the logo, on the left)
   }
   titlebar.append(tabs, h("span.grow"));
-  if (MOBILE) { titlebar.append(meButton()); return; }
+  if (MOBILE) { titlebar.append(bellButton(), meButton()); return; }
   const pinned = S.cfg.always_on_top !== false;
   titlebar.append(h("button.iconbtn", { class: pinned ? "on" : "", html: ICONS.pin, title: "",
     onClick: () => { save("always_on_top", !pinned); win.setAlwaysOnTop(!pinned); paintTitlebar(); } }));
-  titlebar.append(meButton(),
+  titlebar.append(bellButton(), meButton(),
     h("button.iconbtn", { html: ICONS.min, onClick: () => win.minimize() }),
     h("button.iconbtn.close", { html: ICONS.close, onClick: () => win.close() }));
 }
 
 function meButton() {
   const me = myChar();
-  // an update waiting: a blip on your button, and an update mark on Settings in its menu
-  const meBtn = h("button.mebtn", { class: updateItem() ? "has-update" : "", onClick: (e) => { e.stopPropagation(); if (menuOpen()) closeMenus(); else meMenu(meBtn); },
+  // (an update waiting: a mark on Settings in its menu, and in the notifications)
+  const meBtn = h("button.mebtn", { onClick: (e) => { e.stopPropagation(); if (menuOpen()) closeMenus(); else meMenu(meBtn); },
     onMousedown: (e) => e.stopPropagation() },
     me?.portrait ? h("img", { src: me.portrait }) : h("span.ph", { html: ICONS.person, style: { color: "var(--dim)", padding: "3px" } }),
-    me ? h("span.nm", {}, `${me.name} · ${me.server_name}`) : null,
-    updateItem() ? h("i.blip", { class: updateItem().kind }) : null);
+    me ? h("span.nm", {}, `${me.name} · ${me.server_name}`) : null);
   return meBtn;
+}
+
+/* ═════ notifications: the bell beside your button, with how many are new ═════ */
+let notesEl = null;
+function bellButton() {
+  const n = S.notes.unread;
+  const b = h("button.iconbtn.bell", { class: n ? "has" : "", html: ICONS.bell, title: "",
+    onClick: (e) => { e.stopPropagation(); if (notesEl?.isConnected) closeMenus(); else notesPanel(b); },
+    onMousedown: (e) => e.stopPropagation() },
+    n ? h("span.bcount", {}, n > 9 ? "9+" : String(n)) : null);
+  return b;
+}
+
+const NOTE_ICON = { enemy: "swords", update: "update", patch: "doc", news: "megaphone", server_up: "server", server_down: "server" };
+function noteAgo(t) {
+  const s = Math.max(0, Date.now() / 1000 - t);
+  if (s < 60) return "Now";
+  if (s < 3600) return `${Math.floor(s / 60)}m`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h`;
+  return new Date(t * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+function notesPanel(anchor) {
+  const fresh = new Set(S.notes.items.filter((i) => !i.read).map((i) => i.id));   // (new ones stay marked while it's open)
+  const el = h("div.menu.notes");
+  const paint = () => {
+    clear(el);
+    el.append(h("div.nhead", {}, h("b", {}, "Notifications"),
+      S.notes.items.length ? h("button.nclear", { onClick: () => call("notifications.clear") }, "Clear All") : null));
+    const list = h("div.nlist");
+    if (!S.notes.items.length) list.append(h("div.nempty", {}, "No Notifications"));
+    for (const it of S.notes.items) {
+      list.append(h("div.nrow", { class: [it.kind, fresh.has(it.id) ? "new" : ""].join(" "), onClick: () => { closeMenus(); openNote(it); } },
+        h("span.nicon", { html: ICONS[NOTE_ICON[it.kind]] || ICONS.bell }),
+        h("div.ntext", {}, h("div.ntitle", {}, it.title), it.body ? h("div.nbody", {}, it.body) : null),
+        h("div.nside", {}, h("span.ntime", {}, noteAgo(it.t)),
+          h("button.nx", { html: ICONS.close, title: "", onClick: (e) => { e.stopPropagation(); call("notifications.remove", { id: it.id }); } }))));
+    }
+    el.append(list);
+  };
+  paint();
+  el.repaint = paint;
+  notesEl = el;
+  const r = anchor.getBoundingClientRect();
+  showPanel(el, r.right, r.bottom + 2, { alignRight: true });
+  if (S.notes.unread) call("notifications.read");
+}
+/** A notification clicked: where it came from. */
+function openNote(it) {
+  if (it.kind === "update") return openSettings();
+  if (it.kind === "enemy") { if (S.screen !== "list") closeScreen(); return setMode("nearby"); }
+  openStatus(it.open || null);                    // patch notes, announcements, servers
+}
+on("notifications", (d) => { if (POP) return; S.notes = d; paintTitlebar(); if (notesEl?.isConnected) notesEl.repaint(); });
+/** An update found: into the notifications, once per version. */
+function noteUpdate(s) {
+  if (POP || s?.state !== "available" || !s.latest) return;
+  call("notifications.add", { kind: "update", title: "Update Available", body: `Version ${s.latest} is ready to download`, key: `update:${s.latest}` }).catch(() => {});
 }
 
 function myChar() {
@@ -142,7 +199,7 @@ async function updateClick() {
   paintTitlebar();
 }
 app.updateClick = updateClick;
-win.onUpdate((s) => { S.update = { ...s, clicked: S.update.clicked }; paintTitlebar(); settings?.paintUpdate?.(); });
+win.onUpdate((s) => { S.update = { ...s, clicked: S.update.clicked }; noteUpdate(s); paintTitlebar(); settings?.paintUpdate?.(); });
 
 /* ═════ modes, filters ═════ */
 const TAB_OF = { search: "search", favorites: "search", nearby: "nearby", recent: "nearby", pvp: "pvp", status: "status" };
@@ -1012,14 +1069,15 @@ on("status", (d) => {
 // an alert: your alert sound (the PC also shows a notification); on the phone the notification makes its own
 on("status.alert", () => { if (!POP && !MOBILE) playAlert(S.cfg); });
 // a notification was clicked: the Status tab (and the post it was about)
-on("status.open", (d) => {
-  if (POP) return;
+on("status.open", (d) => { if (!POP) openStatus(d); });
+/** Server Status, and (d) the post a notification was about. */
+function openStatus(d) {
   profile?.destroy(); profile = null; settings = null; finder = null; about = null; foe?.destroy(); foe = null;
   S.screen = "list"; S.mode = "status";
   statusView ??= new StatusView(app);
   render();
   statusView.open(d);
-});
+}
 
 // A phone has no hover: a tap is the hover (tooltips show on a tap, and go on the next tap, or a second tap on
 // the same thing).
@@ -1063,6 +1121,8 @@ window.__shugoBack = () => {
   if (!POP) nearbyChanged(S.nearby, S.cfg);
   for (const c of init.favorites) S.chars.set(c.key, c);
   S.update = { ...(await win.update("state")) };
+  noteUpdate(S.update);
+  if (!POP) S.notes = await call("notifications.list").catch(() => S.notes);
   if (!POP) S.status = await call("status.state").catch(() => ({}));
   const tab = new URLSearchParams(location.search).get("tab");       // (CI's checks open a tab)
   if (tab === "status" && !POP) S.mode = "status";

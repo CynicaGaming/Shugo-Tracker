@@ -75,6 +75,15 @@ export function showMenu(items, x, y, { alignRight = false } = {}) {
   return el;
 }
 
+/** A panel (any element) placed like a menu, and closed like one (a click elsewhere, Esc). */
+export function showPanel(el, x, y, { alignRight = false } = {}) {
+  closeMenus();
+  el.addEventListener("mousedown", (e) => e.stopPropagation());
+  open = [el];
+  place(el, x, y, alignRight, null, 0);
+  return el;
+}
+
 /** Redraw an open submenu after its items changed (e.g. a row removed with ×). */
 export function refreshOpenSub(items) {
   const sub = open[1];

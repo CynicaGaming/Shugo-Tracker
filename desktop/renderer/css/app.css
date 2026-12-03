@@ -543,13 +543,49 @@ html.mobile .seg button { flex: 1 0 auto; }
 .st-logo .st-state.down { background: var(--red); box-shadow: 0 0 0 2px var(--bg), 0 0 6px var(--red); }
 .st-logo .st-state.maintenance { background: #f0b44c; }
 .st-logo .blip { top: -2px; right: -2px; }
-/* an update waiting: a blip on your button, and its mark on Settings */
-.mebtn { position: relative; }
-.mebtn .blip { top: 0; right: 0; }
-.mebtn .blip.busy { background: var(--gold); box-shadow: 0 0 0 2px var(--bg), 0 0 6px rgba(232, 196, 106, 0.8); animation: upulse 1.2s ease-in-out infinite; }
-.mebtn .blip.bad { background: var(--red); box-shadow: 0 0 0 2px var(--bg); }
+/* an update waiting: its mark on Settings */
 .menu .item .badge { display: grid; place-items: center; width: 18px; height: 18px; margin-left: 10px; border-radius: 50%;
   background: rgba(95, 211, 138, 0.16); color: var(--green); }
 .menu .item .badge svg { width: 12px; height: 12px; }
 .menu .item .badge.busy { background: rgba(232, 196, 106, 0.16); color: var(--gold); }
 .menu .item .badge.bad { background: rgba(255, 107, 107, 0.16); color: var(--red); }
+
+/* notifications: the bell beside your button, its count, and its panel */
+.iconbtn.bell { position: relative; }
+.iconbtn.bell.has { color: var(--gold); }
+.bcount { position: absolute; top: 1px; right: 0; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px;
+  background: var(--red); color: #fff; font-size: 9.5px; font-weight: 800; line-height: 15px; text-align: center;
+  box-shadow: 0 0 0 2px var(--bg); pointer-events: none; }
+.menu.notes { width: 330px; max-width: calc(100vw - 8px); padding: 0; overflow: hidden; }
+.notes .nhead { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 8px; border-bottom: 1px solid var(--line); }
+.notes .nhead b { color: #fff; font-size: 13px; }
+.notes .nclear { border: 0; background: none; color: var(--dim); font: inherit; font-size: 12px; cursor: pointer; padding: 2px 4px; }
+.notes .nclear:hover { color: var(--gold); }
+.notes .nlist { max-height: min(420px, 70vh); overflow-y: auto; }
+.notes .nempty { padding: 26px 12px; text-align: center; color: var(--faint); font-size: 12.5px; }
+.notes .nrow { position: relative; display: flex; gap: 10px; padding: 9px 12px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.notes .nrow:last-child { border-bottom: 0; }
+.notes .nrow:hover { background: rgba(232, 196, 106, 0.06); }
+.notes .nrow.new { background: rgba(232, 196, 106, 0.05); }
+.notes .nrow.new::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--gold); }
+.notes .nicon { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.05); color: var(--dim); }
+.notes .nicon svg { width: 15px; height: 15px; }
+.notes .enemy .nicon { background: rgba(255, 107, 107, 0.14); color: #ff8a8a; }
+.notes .update .nicon { background: rgba(95, 211, 138, 0.14); color: var(--green); }
+.notes .patch .nicon { background: rgba(232, 196, 106, 0.14); color: var(--gold); }
+.notes .news .nicon { background: rgba(106, 184, 255, 0.14); color: #6ab8ff; }
+.notes .server_up .nicon { background: rgba(95, 211, 138, 0.14); color: var(--green); }
+.notes .server_down .nicon { background: rgba(255, 107, 107, 0.14); color: #ff8a8a; }
+.notes .ntext { flex: 1; min-width: 0; }
+.notes .ntitle { color: var(--text); font-size: 12.5px; font-weight: 600; }
+.notes .nbody { color: var(--dim); font-size: 12px; line-height: 1.35; margin-top: 1px; display: -webkit-box;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.notes .nside { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.notes .ntime { color: var(--faint); font-size: 11px; white-space: nowrap; }
+.notes .nx { display: grid; place-items: center; width: 18px; height: 18px; border: 0; border-radius: 4px; background: none;
+  color: var(--faint); cursor: pointer; opacity: 0; }
+.notes .nrow:hover .nx { opacity: 1; }
+.notes .nx:hover { color: var(--red); }
+.notes .nx svg { width: 11px; height: 11px; }
+html.mobile .notes .nx { opacity: 1; }

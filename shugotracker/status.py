@@ -336,9 +336,15 @@ class Status:
             self._alert(a)
         self._push()
 
-    def _alert(self, a: dict) -> None:
-        self.log(f"status alert: {a['title']} — {a['body']}")
-        self.core.emit("status.alert", a)
+    def _alert(self, a: dict, popup: bool = True, kind: str | None = None, key: str | None = None) -> None:
+        """Into the notifications log, and (popup) a system notification with your notification sound."""
+        notes = getattr(self.core, "notes", None)
+        if notes:
+            notes.add(kind or ("server_up" if a.get("kind") == "up" else "server_down"), a["title"], a.get("body", ""),
+                      a.get("open"), key)
+        if popup:
+            self.log(f"status alert: {a['title']} — {a['body']}")
+            self.core.emit("status.alert", a)
 
     # ───── boards ─────
     def _get(self, url: str, section: str) -> dict:
@@ -364,8 +370,9 @@ class Status:
                 want = cfg.get("status_notify_patch", True) if board == "update_en" else cfg.get("status_notify_news", False)
                 for it in fresh[:3]:
                     self.log(f"status: new {board} {it['id']} {it['title']!r}")
-                    if want:
-                        self._alert({"title": f"New {name[:-1]}", "body": it["title"], "kind": "up", "open": {"board": board, "id": it["id"]}})
+                    # always in the log; a popup only when Settings → Server Status asks for one
+                    self._alert({"title": f"New {name[:-1]}", "body": it["title"], "kind": "up", "open": {"board": board, "id": it["id"]}},
+                                popup=bool(want), kind="patch" if board == "update_en" else "news", key=f"{board}:{it['id']}")
             seen = dict(cfg.get("status_seen") or {})
             if items and not seen.get(board):                # first time: everything already posted counts as read
                 seen[board] = items[0]["id"]
