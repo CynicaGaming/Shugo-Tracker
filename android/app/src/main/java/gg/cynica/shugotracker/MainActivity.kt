@@ -43,7 +43,7 @@ class MainActivity : Activity() {
     inner class Poster {
         @Suppress("unused")            // called from Python
         fun post(line: String) {
-            // Status tab (shugotracker/status.py): the core asks us to load the status page, and sends its alerts
+            // Server Status (shugotracker/status.py): the core asks us to load the status page, and sends its alerts
             if (line.contains("\"event\":\"status.fetch\"")) { ui.post { statusFetch(JSONObject(line).getJSONObject("data")) }; return }
             if (line.contains("\"event\":\"status.alert\"")) statusAlert(JSONObject(line).getJSONObject("data"))
             web.post { web.evaluateJavascript("window.__shugoIn && window.__shugoIn(${JSONObject.quote(line)})", null) }
@@ -73,7 +73,7 @@ class MainActivity : Activity() {
         }
     }
 
-    /* ───── Status tab: the server status page sits behind Cloudflare, which the core's plain requests can't pass.
+    /* ───── Server Status: the server status page sits behind Cloudflare, which the core's plain requests can't pass.
        A hidden WebView loads it like a browser, the core's script reads the server table out of it, and it goes
        back to the core as status.table. ───── */
     @SuppressLint("SetJavaScriptEnabled")
@@ -87,6 +87,8 @@ class MainActivity : Activity() {
             it.settings.javaScriptEnabled = true
             it.settings.domStorageEnabled = true
             it.settings.blockNetworkImage = true
+            it.settings.allowFileAccess = false
+            it.settings.allowContentAccess = false
             it.alpha = 0f
             (web.parent as ViewGroup).addView(it, 0, FrameLayout.LayoutParams(1, 1))   // behind the page, 1 px
             statusWeb = it
@@ -132,7 +134,7 @@ class MainActivity : Activity() {
         try { NotificationManagerCompat.from(this).notify((System.currentTimeMillis() % 100000).toInt(), n) } catch (e: SecurityException) { /* not allowed */ }
     }
 
-    /** Opened from a Status notification: show the Status tab (and the post it was about). */
+    /** Opened from a Status notification: show Server Status (and the post it was about). */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         val open = intent.getStringExtra("status_open") ?: return
@@ -153,6 +155,10 @@ class MainActivity : Activity() {
         val assets = WebViewAssetLoader.Builder().addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this)).build()
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
+        // only the app's own pages, from its own assets: no files, no content providers, no other windows
+        web.settings.allowFileAccess = false
+        web.settings.allowContentAccess = false
+        web.settings.setSupportMultipleWindows(false)
         web.setBackgroundColor(0xFF0A0D13.toInt())
         web.addJavascriptInterface(Bridge(), "AndroidCore")
         web.webViewClient = object : WebViewClient() {

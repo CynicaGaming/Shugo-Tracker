@@ -1,4 +1,4 @@
-"""Server status and the official Announcements / Patch Notes boards (the Status tab), on desktop and Android.
+"""Server status and the official Announcements / Patch Notes boards (Server Status), on desktop and Android.
 
 Servers: NCSOFT publishes no status endpoint, so the community page aion2.gaming.tools/server-status is read. It
 sits behind Cloudflare, which a plain request can't pass, so the app's host loads it in a real browser engine and
@@ -17,7 +17,6 @@ import os
 import re
 import threading
 import time
-from typing import Any
 
 SOURCE_URL = "https://aion2.gaming.tools/server-status"
 BOARD_API = "https://api-global-community.plaync.com/aion2_global"
@@ -143,7 +142,7 @@ def normalize(raw: dict | None) -> list[dict]:
     i_faction, i_region = col("faction", "race"), col("region")
     i_pop, i_cur, i_max, i_queue = col("population", "congestion", "load"), col("current", "online", "players"), col("max", "capacity"), col("queue")
     if i_name is None or i_status is None:
-        raise ValueError("Status table layout changed")
+        raise ValueError("Server Statusle layout changed")
 
     def cell(row, i):
         return row[i] if i is not None and i < len(row) else None
@@ -175,7 +174,7 @@ def normalize(raw: dict | None) -> list[dict]:
             "population": pop, "queue": _int((cell(row, i_queue) or {}).get("text")), "tags": tags, "note": note,
         })
     if not servers:
-        raise ValueError("Status table was empty")
+        raise ValueError("Server Statusle was empty")
     return servers
 
 
@@ -233,7 +232,7 @@ def board_item(board: str, it: dict) -> dict:
 
 
 class Status:
-    """The Status tab's data, shared by every window: polled in the background, pushed as the "status" event."""
+    """Server Status's data, shared by every window: polled in the background, pushed as the "status" event."""
 
     def __init__(self, core):
         self.core, self.log = core, core.log
@@ -452,7 +451,3 @@ def attach(core) -> Status:
         if name.startswith("rpc_"):
             setattr(core, name, fn)
     return st
-
-
-def as_json(o: Any) -> str:
-    return json.dumps(o, ensure_ascii=True, separators=(",", ":"))

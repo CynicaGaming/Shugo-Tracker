@@ -439,7 +439,7 @@ class NearbyService:
     # Players are listed straight from the game's records; NCSOFT is only asked about cards on screen (want()),
     # with one search per player for the exact name across your region. NCSOFT's answer gives the real server
     # and faction; the server read from the game is only used to choose between namesakes.
-    def _request(self, name: str, prio: int, servers: list[int], guessed: bool) -> None:
+    def _request(self, name: str, prio: int, servers: list[int], _guessed: bool) -> None:
         """Tracker callback (lock held): every player is identified in the background; cards on screen
         jump the queue (see want())."""
         if name == self.tracker.me.name:

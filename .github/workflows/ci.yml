@@ -21,7 +21,7 @@ jobs:
           python-version: "3.12"
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
       - run: python -m pip install -r requirements.txt pyinstaller
 
       - name: Unit tests
@@ -68,7 +68,7 @@ jobs:
 
       - name: Install Electron
         working-directory: desktop
-        run: npm install --no-audit --no-fund && npm install --no-save --no-audit --no-fund playwright@1.48.2
+        run: npm install --no-audit --no-fund && npm install --no-save --no-audit --no-fund playwright@1.65.1
 
       - name: Window unit tests (column layout, sorting, Alt-compare)
         working-directory: desktop

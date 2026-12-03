@@ -2,6 +2,10 @@
 
 Each release's notes come from its section here (shown in Settings → Updates). Keep each line short.
 
+## 2.11.2
+- Security: Electron updated (33 → 45, with a current Chromium); windows can only show the app's own pages, links open only web addresses in your browser, and updates are never installed without a matching checksum
+- Tidied: unused code and styles removed; new Privacy, Security and Development pages on GitHub
+
 ## 2.11.1
 - Server Status: All Servers Online / Offline (and servers Online / Offline in notifications); the up counts are gone; Last Checked
 - The clock shows AM/PM

@@ -13,7 +13,6 @@ from __future__ import annotations
 import collections
 import html
 import itertools
-import json
 import queue
 import re
 import threading

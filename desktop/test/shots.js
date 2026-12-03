@@ -141,7 +141,7 @@ const fs = require("fs");
     await sp.screenshot({ path: path.join(out, "popout-search.png") });
     if (!(await sp.$(".row"))) log.push("pop out search: no results");
   }
-  // Status tab: servers (demo data), a bell, the boards and a post
+  // Server Status: servers (demo data), a bell, the boards and a post
   await page.bringToFront().catch(() => {});
   await page.click(".titlebar .st-logo");
   await page.waitForSelector(".st-row", { timeout: 5000 }).catch(() => log.push("status: no servers"));

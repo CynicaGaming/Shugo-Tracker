@@ -1,4 +1,4 @@
-"""The Status tab's core: the server table from the status page, tags, change alerts, the boards, the rpc methods."""
+"""Server Status's core: the server table from the status page, tags, change alerts, the boards, the rpc methods."""
 import tempfile
 import threading
 import unittest

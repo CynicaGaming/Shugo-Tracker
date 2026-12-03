@@ -81,9 +81,11 @@ class Updater {
     const exe = (this.release.assets || []).find((a) => EXE_ASSET.test(a.name)) || asset(LEGACY_ASSET);
     const sha = exe && asset(`${exe.name}.sha256`);
     if (!exe) { this.set({ state: "error", error: "no exe in the release" }); return; }
+    if (!sha) { this.set({ state: "error", error: "no checksum in the release" }); return; }   // (never install unchecked)
     this.set({ state: "downloading", progress: 0 });
     try {
-      const want = sha ? (await (await fetch(sha.browser_download_url)).text()).trim().split(/\s+/)[0].toLowerCase() : null;
+      const want = (await (await fetch(sha.browser_download_url)).text()).trim().split(/\s+/)[0].toLowerCase();
+      if (!/^[0-9a-f]{64}$/.test(want)) throw new Error("bad checksum file");
       const r = await fetch(exe.browser_download_url);
       if (!r.ok) throw new Error(`download ${r.status}`);
       const total = Number(r.headers.get("content-length")) || exe.size || 0;
@@ -95,7 +97,7 @@ class Updater {
         if (total) this.set({ progress: got / total });
       }
       await new Promise((res) => out.end(res));
-      if (want && hash.digest("hex") !== want) { fs.rmSync(this.staged, { force: true }); throw new Error("checksum mismatch"); }
+      if (hash.digest("hex") !== want) { fs.rmSync(this.staged, { force: true }); throw new Error("checksum mismatch"); }
       this.target = exe.name === LEGACY_ASSET ? this.exe : path.join(this.dir, exe.name);
       this.set({ state: "ready", progress: 1 });
     } catch (e) { this.set({ state: "error", error: String(e.message || e) }); }

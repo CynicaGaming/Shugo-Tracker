@@ -20,7 +20,7 @@ DEFAULTS = {
     "forget_after_s": 900,          # Nearby: drop players not seen for this long
     "opcodes": {},                  # Nearby: overrides if a game patch moves them (see protocol.Opcodes)
     "usage_stats": True,            # anonymous usage statistics (usage.py); Settings → Share Usage Statistics
-    # Status tab (status.py)
+    # Server Status (status.py)
     "status_watched": [],           # servers with their bell on: alert when they go down / come back
     "status_notify_news": False,    # alert on a new Announcement
     "status_notify_patch": True,    # alert on new Patch Notes

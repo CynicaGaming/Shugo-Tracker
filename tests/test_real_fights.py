@@ -2,7 +2,6 @@
 records Shugo Tracker reads). Each must give exactly the PVP Log entries that really happened. When the game
 changes and a fight goes missing, a new recording cut the same way shows what moved."""
 import os
-import struct
 import unittest
 from unittest import mock
 

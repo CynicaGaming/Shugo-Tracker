@@ -1,4 +1,4 @@
-// The window: title bar, Search / Favorites / Nearby / Recent lists, the PVP Log, the Status tab (status.js), menus, footer. Profile and Settings open
+// The window: title bar, Search / Favorites / Nearby / Recent lists, the PVP Log, Server Status (status.js), menus, footer. Profile and Settings open
 // in place of the list (profile.js, settings.js).
 import { MOBILE, call, on, track, trackTime, win } from "./bridge.js";
 import { CLASSES, CLASS_COLORS, COL_LABELS, COL_MENU, DEFAULT_COLUMNS, ICONS, LOGO, REGION_NAMES, ago, clear,
@@ -21,7 +21,7 @@ const S = {                                    // everything the window shows
   nearby: { enabled: false, state: "", rows: [], recent: [] },
   game: true,                                  // AION 2 running: the logo is grey while it isn't
   update: { state: "idle" },                   // the self-updater (desktop/updater.js)
-  status: {},                                  // the Status tab: servers and boards (shugotracker/status.py)
+  status: {},                                  // Server Status: servers and boards (shugotracker/status.py)
   notes: { items: [], unread: 0 },             // the notifications log (shugotracker/notifications.py)
 };
 export const app = { S, win, call, save, openProfile, closeScreen, myChar, pickMine, refreshList: () => list.render(),
@@ -1059,7 +1059,7 @@ function render() {
 app.render = render;
 app.paintTitlebar = paintTitlebar;
 
-/* ═════ Status tab events (shugotracker/status.py) ═════ */
+/* ═════ Server Status events (shugotracker/status.py) ═════ */
 on("status", (d) => {
   if (POP) return;
   S.status = d;
@@ -1068,7 +1068,7 @@ on("status", (d) => {
 });
 // an alert: your alert sound (the PC also shows a notification); on the phone the notification makes its own
 on("status.alert", () => { if (!POP && !MOBILE) playAlert(S.cfg); });
-// a notification was clicked: the Status tab (and the post it was about)
+// a notification was clicked: Server Status (and the post it was about)
 on("status.open", (d) => { if (!POP) openStatus(d); });
 /** Server Status, and (d) the post a notification was about. */
 function openStatus(d) {

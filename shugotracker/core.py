@@ -101,7 +101,7 @@ class Core:
         from .notifications import attach as attach_notes
         self.notes = attach_notes(self)            # the notifications log (the bell beside your button)
         from .status import attach as attach_status
-        self.status = attach_status(self)          # the Status tab: servers, Announcements, Patch Notes
+        self.status = attach_status(self)          # Server Status: servers, Announcements, Patch Notes
         self.status.start()
         try:
             os.remove(os.path.join(self.cache, "nearby_state.json"))   # (2.3.12 saved the list there)

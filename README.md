@@ -50,7 +50,7 @@ Hover any item for a tooltip laid out like the game's own: stats and enchant bon
 they actually have lit up.
 
 Hold **Alt** over any item to compare it with your active character's: your piece from the same slot opens beside it,
-with ▲/▼ on item level and every stat.
+with ▲/▼ on item level and every stat. (On Android the ▲/▼ are always there, with a switch to your own piece.)
 
 Hover a skill for what it does at that character's level, with its cooldown and MP, the numbers that grow with
 level in gold like the game. Skill info is provided by <a href="https://metabot.gg/en/aion-2/skills">MetaBot.GG</a>.
@@ -81,7 +81,7 @@ and a ⚔ for anyone who fought you.
 **PVP** logs who you killed, who killed you, your assists and your duels, with kills, deaths and K/D for any
 dates you pick. Click anyone to see every fight you've had with them.
 
-**Pop out** any tab (right-click it) into its own slim window over the game: Nearby and PVP as compact HUDs,
+**Pop out** any list (right-click its tab) into its own slim window over the game: Nearby and PVP as compact HUDs,
 each with its own opacity, click-through and lock. An **Enemy Alert** can play a sound when an enemy shows up.
 
 <sub>Opt-in. Reads the game's network traffic on your PC through Windows itself — nothing extra to install. It never sends or changes anything.</sub>
@@ -95,13 +95,18 @@ each with its own opacity, click-through and lock. An **Enemy Alert** can play a
 Click the logo (top left) for **Server Status**, with every AION 2 server: online, offline or in maintenance, how full it is, and its login queue.
 Servers are tagged **EA** (Early Access), **New** and **Creation Restricted**, and you can filter by region and faction.
 The dot on the logo is green when every server is online, red when some are offline and amber during maintenance.
-Everything worth knowing (an enemy spotted, an update, new patch notes or announcements, a watched server going up or down) also lands on the **🔔 bell** beside your button, with a count of what's new.
 
-Ring the **bell** on a server to get a notification when it goes down or comes back. You can also get one when
-servers start going down, and when new **Announcements** or **Patch Notes** are posted. Both boards can be read
-right in the app.
+Ring the **bell** on a server to get a notification when it goes offline or comes back, and choose whether new
+**Announcements** and **Patch Notes** pop up too. Both boards can be read right in the app.
 
 <sub>Server status comes from the community page aion2.gaming.tools; Announcements and Patch Notes come from NCSOFT's official boards.</sub>
+
+## Notifications
+
+The **🔔 bell** beside your name keeps everything worth knowing in one place: an enemy spotted (with Enemy Alert on),
+an update, new patch notes and announcements, and your watched servers going online or offline. A number shows
+what's new; click one to go straight to it, or clear them. On Windows they also pop up as Windows notifications,
+with the sound you picked in Settings.
 
 ## Android
 
@@ -110,7 +115,7 @@ right in the app.
 </p>
 
 The same search and profiles on your phone: **every region, every tab, the same game-style tooltips** —
-tap an item, stat or skill to see it. Favorites, your own characters and **Server Status** (with its notifications) work just like on the desktop.
+tap an item, stat or skill to see it. Favorites, your own characters, **Server Status** and notifications work just like on the desktop.
 
 It updates itself the same way too: **Download**, then **Install**, from Settings → Updates.
 
@@ -153,7 +158,7 @@ On Android, one APK.
 <td valign="top">
 
 **⬇ Updates itself**<br>
-A green arrow appears when there's a new version: click to download, click again to restart.
+New versions show up in your notifications and on Settings: **Download**, then **Restart** (or **Install** on Android).
 
 </td>
 <td valign="top">
@@ -161,6 +166,7 @@ A green arrow appears when there's a new version: click to download, click again
 **🔒 Private**<br>
 No account, no sign-in. Character data comes from NCSOFT's public AION 2 site. Anonymous usage statistics
 (version, platform, how often features are used; never names or searches) can be turned off in Settings.
+[What it sends →](docs/PRIVACY.md)
 
 </td>
 </tr>
@@ -208,12 +214,10 @@ once before installing it; after that, updates come from inside the app (Setting
 <details>
 <summary><b>What does Share Usage Statistics send?</b></summary>
 <br>
-Twice a day: a random id the app makes up for itself, the app version, Windows or Android and its version, the display
-language and screen size, how often features are used (searches, profiles and their tabs, tooltips, favorites, Nearby,
-pop-outs, the PVP Log…), how long the app was open, how fast searches and profiles load, error counts, and a few settings
-(always on top, opacity, clock, Enemy Alert, how many favorites and own characters are saved). It never
-sends character names, what you search for, your server or anything from the game, and the server keeps no IP
-addresses. It's on unless you turn it off in <b>Settings → Privacy</b>; turning it off stops it at once.
+Twice a day: a random id the app makes up for itself, the version, the platform, how often features are used, load
+times, error counts and a few settings. Never character names, searches, your server or anything from the game, and
+no IP addresses are kept. It's on unless you turn it off in <b>Settings → Privacy</b>.
+The full list is in <a href="docs/PRIVACY.md">docs/PRIVACY.md</a>.
 </details>
 
 <details>
@@ -233,6 +237,14 @@ move or copy the whole folder to take everything with you.
 </details>
 
 <details>
+<summary><b>Why is there a Shugo Tracker shortcut in my Start menu?</b></summary>
+<br>
+Windows only shows an app's notifications when a Start menu shortcut carries the app's id, and a portable app has no
+installer to make one, so Shugo Tracker keeps that shortcut pointing at itself. Deleting it is harmless; it comes back
+the next time the app starts.
+</details>
+
+<details>
 <summary><b>Why does Nearby need administrator?</b></summary>
 <br>
 Windows only lets programs running as administrator read network traffic, and Windows Firewall has to let the
@@ -242,6 +254,11 @@ itself in ("Shugo Tracker (Nearby)"). Search, profiles and favorites never need 
 </details>
 
 ---
+
+<p align="center">
+  <a href="CHANGES.md">What's New</a> · <a href="docs/PRIVACY.md">Privacy</a> · <a href="SECURITY.md">Security</a> ·
+  <a href="docs/DEVELOPMENT.md">Development</a> · <a href="LICENSE">License (GPL-3.0)</a>
+</p>
 
 <p align="center">
   <sub>Shugo Tracker is a fan-made tool and isn't affiliated with or endorsed by NCSOFT. AION is a trademark of NCSOFT Corporation.<br>

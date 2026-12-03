@@ -81,18 +81,13 @@ input { font: inherit; }
 .mebtn img, .mebtn .ph { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; object-position: top; flex: none;
   background: var(--panel-2); }
 .mebtn .nm { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-/* an update waiting: a small blip on the logo's top-right corner (green; gold while installing; red if it failed) */
-.titlebar .logo.has-update { position: relative; padding: 0; border: 0; background: none; cursor: pointer; display: block; }
 .titlebar .logo svg { width: 100%; height: 100%; display: block; }
 /* AION 2 isn't running: the logo goes grey (and so does the taskbar icon) */
 .titlebar .logo.idle svg { filter: grayscale(1) brightness(0.85); transition: filter 0.3s; }
 .titlebar .logo svg { transition: filter 0.3s; }
+/* new announcements or patch notes: a green blip on the logo's corner */
 .blip { position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; border-radius: 50%; background: var(--green);
   box-shadow: 0 0 0 2px var(--bg), 0 0 6px rgba(95, 211, 138, 0.8); }
-.has-update.busy .blip { background: var(--gold); box-shadow: 0 0 0 2px var(--bg), 0 0 6px rgba(232, 196, 106, 0.8);
-  animation: upulse 1.2s ease-in-out infinite; }
-.has-update.bad .blip { background: var(--red); box-shadow: 0 0 0 2px var(--bg); }
-@keyframes upulse { 50% { opacity: 0.45; } }
 
 /* ───── tabs: the game's text tabs with a glowing underline ───── */
 .tabs { display: flex; align-items: stretch; gap: 2px; height: 100%; }
@@ -542,7 +537,6 @@ html.mobile .seg button { flex: 1 0 auto; }
 .st-logo .st-state.up { background: var(--green); }
 .st-logo .st-state.down { background: var(--red); box-shadow: 0 0 0 2px var(--bg), 0 0 6px var(--red); }
 .st-logo .st-state.maintenance { background: #f0b44c; }
-.st-logo .blip { top: -2px; right: -2px; }
 /* an update waiting: its mark on Settings */
 .menu .item .badge { display: grid; place-items: center; width: 18px; height: 18px; margin-left: 10px; border-radius: 50%;
   background: rgba(95, 211, 138, 0.16); color: var(--green); }

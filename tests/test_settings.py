@@ -1,6 +1,5 @@
 """Settings: migration from older versions, the config file, opacity, request ceiling, favorites on disk."""
 import json
-import time
 import os
 import tempfile
 import unittest

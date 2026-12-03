@@ -211,14 +211,14 @@ class Updater:
         assets = {a.get("name"): a for a in self.release.get("assets") or []}
         apk = _apk(self.release)
         sha = assets.get(apk["name"] + ".sha256") if apk else None
-        if not apk:
-            self.set(state="error", error="no APK in the release")
+        if not apk or not sha:                               # (never install an unchecked file)
+            self.set(state="error", error="no APK in the release" if not apk else "no checksum in the release")
             return
         self.set(state="downloading", progress=0)
         try:
-            want = None
-            if sha:
-                want = requests.get(sha["browser_download_url"], timeout=30).text.split()[0].lower()
+            want = (requests.get(sha["browser_download_url"], timeout=30).text.split() or [""])[0].lower()
+            if not re.fullmatch(r"[0-9a-f]{64}", want):
+                raise RuntimeError("bad checksum file")
             os.makedirs(self.dir, exist_ok=True)
             part = self.apk + ".part"
             h = hashlib.sha256()
@@ -234,7 +234,7 @@ class Updater:
                         if total and got / total - shown >= 0.02:
                             shown = got / total
                             self.set(progress=shown)
-            if want and h.hexdigest() != want:
+            if h.hexdigest() != want:
                 os.remove(part)
                 raise RuntimeError("checksum mismatch")
             os.replace(part, self.apk)

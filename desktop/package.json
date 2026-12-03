@@ -13,8 +13,8 @@
     "dist": "powershell -NoProfile -ExecutionPolicy Bypass -File build-exe.ps1"
   },
   "devDependencies": {
-    "electron": "33.2.1",
-    "electron-builder": "25.1.8"
+    "electron": "45.3.4",
+    "electron-builder": "26.18.1"
   },
   "build": {
     "appId": "com.cynicagaming.shugotracker",

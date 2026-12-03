@@ -1,7 +1,7 @@
 // Shugo Tracker (Electron): the window, and the Python core running behind it.
 //
 // Portable: everything lives in folders next to ShugoTracker.exe (data, cache, logs), Chromium's own cache too.
-const { app, BrowserWindow, Menu, Notification, dialog, ipcMain, nativeImage, screen, shell } = require("electron");
+const { app, BrowserWindow, Menu, Notification, dialog, ipcMain, nativeImage, screen, session, shell } = require("electron");
 const { spawn } = require("child_process");
 const fs = require("fs");
 const path = require("path");
@@ -97,7 +97,7 @@ function startCore() {
     if (!quitting) win?.webContents.send("core", { event: "core_exit", data: code });
   });
 }
-/* ───── Status tab: the server status page and its alerts (shugotracker/status.py) ───── */
+/* ───── Server Status: the server status page and its alerts (shugotracker/status.py) ───── */
 // The page sits behind Cloudflare, which the core's plain requests can't pass: a hidden window loads it like a
 // browser (ads and trackers blocked), the core's script reads the server table out of it, and it goes back to
 // the core as status.table.
@@ -135,11 +135,11 @@ async function statusFetch({ url, js }) {
   if (error) winLog(`status page: ${error}`);
   toCore({ method: "status.table", params: error ? { error } : { raw, ms: Date.now() - t0 } });
 }
-// A Windows notification (silent: the window plays your alert sound); clicking it opens the Status tab.
+// A Windows notification (silent: the window plays your alert sound); clicking it opens Server Status.
 const toasts = new Set();                               // (kept until closed, or Windows drops their click)
 function statusAlert(a) {
   if (!Notification.isSupported()) { winLog("notifications: not supported here"); return; }
-  const n = new Notification({ title: a.title, body: a.body, silent: true, icon: nativeImage.createFromPath(EXE) });
+  const n = new Notification({ title: a.title, body: a.body, silent: true, icon: path.join(__dirname, "build", "icon.ico") });
   toasts.add(n);
   n.on("click", () => { reveal(); win?.webContents.send("core", { event: "status.open", data: a.open || null }); });
   n.on("close", () => toasts.delete(n));
@@ -183,7 +183,7 @@ function savedBounds(k, cfg) {
 /* ───── the enemy alert's own sound: copied into data\\sounds (portable, like everything else) ───── */
 const SOUNDS = () => path.join(ROOT, "data", "sounds");
 async function pickSound() {
-  const r = await dialog.showOpenDialog(win, { title: "Choose an Alert Sound", properties: ["openFile"],
+  const r = await dialog.showOpenDialog(win, { title: "Choose a Notification Sound", properties: ["openFile"],
     filters: [{ name: "Sounds", extensions: ["mp3", "wav", "ogg", "m4a", "flac", "aac", "webm"] }] });
   if (r.canceled || !r.filePaths[0]) return null;
   const src = r.filePaths[0];
@@ -300,7 +300,6 @@ function createWindow() {
   win.on("close", () => { if (!quitting) saveBounds(); });
   win.on("closed", () => { win = null; tipWin?.destroy(); for (const w of Object.values(pops)) w?.destroy(); });
   for (const ev of ["move", "minimize", "hide"]) win.on(ev, hideTipWin);
-  win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: "deny" }; });
 }
 
 /** Make sure the window is on a screen: monitors change, and a saved position can be off every one of them. */
@@ -380,6 +379,27 @@ function makeTipWin() {
 let tipLogs = 0;                                        // the first few shows, and every problem
 function tipLog(msg) { if (tipLogs++ < 5 || !msg.startsWith("shown")) winLog(`tooltip: ${msg}`); }
 function hideTipWin() { tipSeq++; if (tipWin?.isVisible()) tipWin.hide(); }
+/* ───── safety: the app's own pages only ─────
+   Every window shows the app's own files. Links leave for your browser (web addresses only, never local files or
+   other programs), the windows can't be navigated anywhere else, and messages are only taken from the app's pages.
+   (The hidden Server Status page has its own locked-down session: see statusFetch.) */
+const own = (url) => { try { return new URL(url).protocol === "file:"; } catch { return false; } };
+const fromApp = (e) => own(e.senderFrame?.url || e.sender.getURL());
+function openOutside(url) {
+  try { if (["https:", "http:"].includes(new URL(url).protocol)) shell.openExternal(url); } catch { /* not a URL */ }
+}
+app.on("web-contents-created", (_e, wc) => {
+  if (wc.session === session.fromPartition("persist:status")) return;
+  wc.setWindowOpenHandler(({ url }) => { openOutside(url); return { action: "deny" }; });
+  wc.on("will-navigate", (e, url) => { if (!own(url)) { e.preventDefault(); openOutside(url); } });
+  wc.on("will-attach-webview", (e) => e.preventDefault());
+});
+app.whenReady().then(() => {
+  // no permissions for the pages, except copying a name to the clipboard
+  session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(perm === "clipboard-sanitized-write" && own(wc.getURL())));
+  session.defaultSession.setPermissionCheckHandler((wc, perm) => perm === "clipboard-sanitized-write" && !!wc && own(wc.getURL()));
+});
+
 ipcMain.on("tip-size", (_e, m) => { if (tipWait?.seq === m.seq) { tipWait.done(m); tipWait = null; } });
 /** Show `html` beside the window, level with screen y. False when neither side has room (the page then shows it
  *  inside the window instead). */
@@ -412,8 +432,9 @@ ipcMain.handle("tip", async (_e, action, arg) => {
   return true;
 });
 
-ipcMain.on("core", (e, msg) => fromWindow(e.sender, msg));
+ipcMain.on("core", (e, msg) => { if (fromApp(e)) fromWindow(e.sender, msg); });
 ipcMain.handle("win", async (e, action, arg) => {
+  if (!fromApp(e)) return null;
   const kind = popKind(e.sender), from = kind ? pops[kind] : win;
   switch (action) {
     case "minimize": winLog(kind ? `${kind} pop-out minimize` : "minimize button"); from?.minimize(); break;

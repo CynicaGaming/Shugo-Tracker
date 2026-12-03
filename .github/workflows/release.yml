@@ -29,9 +29,12 @@ jobs:
       - name: Work out version
         id: v
         shell: pwsh
+        env:                                   # (through the environment, never pasted into the script)
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          $v = "${{ github.event.inputs.version }}"
-          if (-not $v) { $v = "${{ github.ref_name }}" }
+          $v = $env:INPUT_VERSION
+          if (-not $v) { $v = $env:REF_NAME }
           $v = $v.TrimStart("v")
           if ($v -notmatch '^\d+\.\d+(\.\d+)?$') { throw "Version must look like 1.2.0 (got '$v')" }
           "version=$v" >> $env:GITHUB_OUTPUT
@@ -42,7 +45,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Install
         run: python -m pip install -r requirements.txt pyinstaller

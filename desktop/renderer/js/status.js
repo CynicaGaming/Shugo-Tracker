@@ -1,4 +1,4 @@
-// The Status tab: every AION 2 server's status (with a bell per server to get an alert when it changes), and the
+// Server Status: every AION 2 server's status (with a bell per server to get an alert when it changes), and the
 // official Announcements and Patch Notes boards with an in-app reader. The data comes from the core
 // (shugotracker/status.py), which keeps it up to date in the background and pushes it as the "status" event.
 import { call } from "./bridge.js";

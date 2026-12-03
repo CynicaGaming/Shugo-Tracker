@@ -33,7 +33,9 @@ jobs:
 
       - name: Stamp version
         if: inputs.version != ''
-        run: echo "__version__ = \"$SHUGO_VERSION\"" > shugotracker/_version.py
+        run: |
+          [[ "$SHUGO_VERSION" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || { echo "bad version: $SHUGO_VERSION"; exit 1; }
+          echo "__version__ = \"$SHUGO_VERSION\"" > shugotracker/_version.py
 
       - name: Build
         run: gradle -p android assembleRelease --stacktrace
