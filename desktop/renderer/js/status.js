@@ -5,7 +5,7 @@ import { call } from "./bridge.js";
 import { openLink } from "./about.js";
 import { clear, h, icon } from "./dom.js";
 
-const REGIONS = [["nae", "NA East"], ["naw", "NA West"], ["eu", "Europe"], ["la", "South America"], ["as", "Asia"]];
+const REGIONS = [["nae", "NA East"], ["naw", "NA West"], ["eu", "Europe"], ["la", "Latin America"], ["as", "Asia"]];
 const SUBS = [["servers", "Servers"], ["notice_en", "Announcements"], ["update_en", "Patch Notes"]];
 const STATE_LABEL = { up: "Online", down: "Offline", maintenance: "Maintenance", unknown: "Unknown" };
 const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
@@ -111,15 +111,14 @@ export class StatusView {
   servers() {
     const { S, save } = this.app;
     const st = this.st, sum = st.summary, o = overall(sum);
-    const C = 2 * Math.PI * 14;
-    const frac = sum?.total ? (o.cls === "maintenance" && !sum.up ? 1 : sum.up / sum.total) : 0;
-    const card = h("div.st-card", { class: o.cls },
-      h("svg.st-ring", { viewBox: "0 0 34 34", html: `<circle class="track" cx="17" cy="17" r="14"/><circle class="val" cx="17" cy="17" r="14" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - frac)}"/>` }),
-      h("div.grow", {}, h("div.st-big", {}, o.text),
-        sum ? h("div.st-sub", {}, h("b", {}, sum.up), ` of ${sum.total} up`, sum.maintenance ? [" · ", h("b", {}, sum.maintenance), " in maintenance"] : null,
-          sum.down ? [" · ", h("b", {}, sum.down), " down"] : null) : null),
-      h("div.st-when", {}, st.checking ? "Checking…" : st.checked_at ? `Checked ${fmtTime(st.checked_at)}` : "",
-        h("button.iconbtn.st-refresh", { class: st.checking ? "spin" : "", html: icon("refresh").innerHTML, title: "Refresh", onClick: () => call("status.refresh") })));
+    // one line: the servers' state, how many are up, when it was checked
+    const card = h("div.st-line", { class: o.cls },
+      h("span.st-linedot"), h("b", {}, o.text),
+      sum ? h("span.st-sub", {}, `${sum.up} of ${sum.total} up`, sum.maintenance ? ` · ${sum.maintenance} in maintenance` : "",
+        sum.down ? ` · ${sum.down} down` : "") : null,
+      h("span.grow"),
+      h("span.st-when", {}, st.checking ? "Checking…" : st.checked_at ? `Checked ${fmtTime(st.checked_at)}` : ""),
+      h("button.iconbtn.st-refresh", { class: st.checking ? "spin" : "", html: icon("refresh").innerHTML, title: "Refresh", onClick: () => call("status.refresh") }));
     const err = st.error ? h("div.st-error", {}, `Last check failed: ${st.error}`) : null;
 
     const region = S.cfg.status_region || "", faction = S.cfg.status_faction || "";

@@ -125,11 +125,11 @@
 .tab .st-tabstate.down { background: var(--red); box-shadow: 0 0 6px var(--red); }
 .tab .st-tabstate.maintenance { background: #f0b44c; }
 
-/* a narrow window: tighter tabs, and the Status tab down to its dot; the tab strip gives way before the window's own
+/* a narrow window: tighter tabs, and Server Status down to its dot; the tab strip gives way before the window's own
    buttons (pin, you, minimize, close) ever do */
 html:not(.mobile) .titlebar .tabs { flex: 0 1 auto; min-width: 0; overflow: hidden; }
 @media (max-width: 560px) { html:not(.mobile) .titlebar .tab { padding: 0 5px; } }
-@media (max-width: 470px) {
+@media (max-width: 480px) {
   html:not(.mobile) .titlebar { gap: 3px; }
   html:not(.mobile) .titlebar .tab { padding: 0 4px; font-size: 12.5px; }
   html:not(.mobile) .titlebar .tab .st-label { display: none; }
@@ -147,3 +147,15 @@ html:not(.mobile) .titlebar .tabs { flex: 0 1 auto; min-width: 0; overflow: hidd
   .st-filters .seg button { flex: 1 0 auto; padding: 0 8px; }
   .st-when { flex-direction: column; align-items: flex-end; }
 }
+
+/* the servers' summary: one line */
+.st-line { display: flex; align-items: center; gap: 8px; min-height: 26px; margin: 0 2px; font-size: 12.5px; color: var(--dim); }
+.st-line b { color: #fff; font-weight: 700; white-space: nowrap; }
+.st-line .st-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
+.st-line .grow { flex: 1; min-width: 0; }
+.st-line .st-when { display: inline; align-self: auto; margin: 0; color: var(--faint); white-space: nowrap; font-size: 12px; }
+.st-line .st-refresh { width: 24px; height: 24px; }
+.st-linedot { width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--faint); }
+.st-line.up .st-linedot { background: var(--green); box-shadow: 0 0 8px var(--green); }
+.st-line.down .st-linedot { background: var(--red); box-shadow: 0 0 8px var(--red); }
+.st-line.maintenance .st-linedot { background: #f0b44c; box-shadow: 0 0 8px #f0b44c; }

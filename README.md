@@ -75,7 +75,7 @@ level in gold like the game. Skill info is provided by <a href="https://metabot.
 Turn on **Nearby** and the players around your character appear on their own — enemies and allies,
 each with their power and gear score, in towns, in the open world, in Shugo and in the arena.
 
-**Recent** keeps everyone you've crossed paths with — as many as you like — with when you last saw them
+Switch to **Recent** for everyone you've crossed paths with — as many as you like — with when you last saw them
 and a ⚔ for anyone who fought you.
 
 **PVP** logs who you killed, who killed you, your assists and your duels, with kills, deaths and K/D for any
@@ -92,7 +92,7 @@ each with its own opacity, click-through and lock. An **Enemy Alert** can play a
 
 ## Server Status
 
-The **Status** tab shows every AION 2 server: up, down or in maintenance, how full it is, and its login queue.
+The **Server Status** tab shows every AION 2 server: up, down or in maintenance, how full it is, and its login queue.
 Servers are tagged **EA** (Early Access), **New** and **Creation Restricted**, and you can filter by region and faction.
 The tab's dot is green when every server is up, red when some are down and amber during maintenance.
 
@@ -109,7 +109,7 @@ right in the app.
 </p>
 
 The same search and profiles on your phone: **every region, every tab, the same game-style tooltips** —
-tap an item, stat or skill to see it. Favorites, your own characters and the **Status** tab (with its notifications) work just like on the desktop.
+tap an item, stat or skill to see it. Favorites, your own characters and **Server Status** (with its notifications) work just like on the desktop.
 
 It updates itself the same way too: **Download**, then **Install**, from Settings → Updates.
 
@@ -122,7 +122,7 @@ It updates itself the same way too: **Download**, then **Install**, from Setting
 <td width="33%" valign="top">
 
 **★ Favorites**<br>
-Star friends, rivals and your legion. Drag them into your own order.
+Star friends, rivals and your legion. They're there whenever the search box is empty; drag them into your own order.
 
 Save up to five of your own characters (right-click → **Set as My Character**) and switch between them from
 your name in the top right.

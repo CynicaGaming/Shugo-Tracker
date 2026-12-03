@@ -35,7 +35,7 @@ REGION_CODES = {
     "south america": "la", "latin america": "la", "sa": "la", "la": "la",
     "asia": "as", "as": "as",
 }
-REGION_NAMES = {"nae": "NA East", "naw": "NA West", "eu": "Europe", "la": "South America", "as": "Asia"}
+REGION_NAMES = {"nae": "NA East", "naw": "NA West", "eu": "Europe", "la": "Latin America", "as": "Asia"}
 STATE_TEXT = {"up": "Is Up", "down": "Is Down", "maintenance": "Is In Maintenance", "unknown": "Status Unknown"}
 
 # The JavaScript the host runs inside the status page: the server table as plain data. (The hosts read it from

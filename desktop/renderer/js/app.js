@@ -57,21 +57,21 @@ function paintTitlebar() {
     : h("span.logo", { class: S.game ? "" : "idle", html: LOGO }));
   const tabs = h("div.tabs");
   if (S.screen !== "list") {
-    const back = { profile: { search: "Search", favorites: "Favorites", nearby: "Nearby", recent: "Recent", pvp: "PVP", status: "Status" }[S.mode], foe: "PVP", settings: "Back", about: "Back", finder: S.my.slots.some(Boolean) ? "Back" : "Skip" }[S.screen];
+    const back = { profile: { search: "Search", favorites: "Search", nearby: "Nearby", recent: "Nearby", pvp: "PVP", status: "Server Status" }[S.mode], foe: "PVP", settings: "Back", about: "Back", finder: S.my.slots.some(Boolean) ? "Back" : "Skip" }[S.screen];
     tabs.append(h("button.tab.back", { onClick: closeScreen }, icon("back"), back));
   } else {
-    const t = (mode, label, count) => h("button.tab", { class: S.mode === mode ? "on" : "", onClick: () => setMode(mode),
-      onContextmenu: POPPABLE[mode] && !MOBILE ? (e) => { e.preventDefault(); tabMenu(mode, e.clientX, e.clientY); } : null },
+    // four tabs: Search (your favorites while the box is empty), Nearby (and Recent), PVP, Server Status
+    const t = (tab, label, count) => h("button.tab", { class: TAB_OF[S.mode] === tab ? "on" : "", onClick: () => openTab(tab),
+      onContextmenu: TAB_POPS[tab] && !MOBILE ? (e) => { e.preventDefault(); tabMenu(TAB_POPS[tab], e.clientX, e.clientY); } : null },
       label, count ? h("span.count", {}, count) : null);
-    tabs.append(t("search", "Search"), t("favorites", "Favorites", S.favorites.length || ""));
+    tabs.append(t("search", "Search"));
     if (MOBILE) { /* the phone app has no game to read: no Nearby, Recent or PVP */ }
-    else if (S.nearby.enabled) tabs.append(t("nearby", "Nearby", S.nearby.rows.length || ""), t("recent", "Recent", S.nearby.recent.length || ""));
-    else tabs.append(t("nearby", "Nearby"));
+    else tabs.append(t("nearby", "Nearby", S.nearby.enabled ? S.nearby.rows.length || "" : ""));
     if (!MOBILE) tabs.append(t("pvp", "PVP"));
     // Status: a dot in the servers' colour (green all up, red down, amber maintenance), and a green blip for new posts
     const o = overall(S.status.summary), news = unread(S.status, "notice_en") + unread(S.status, "update_en");
-    const st = t("status", h("span.st-label", {}, "Status"));
-    st.title = "Status";
+    const st = t("status", h("span.st-label", {}, "Server Status"));
+    st.title = "Server Status";
     st.prepend(h("span.st-tabstate", { class: o.cls, title: o.text }));
     if (news) st.append(h("span.st-tabdot"));
     tabs.append(st);
@@ -147,7 +147,19 @@ app.updateClick = updateClick;
 win.onUpdate((s) => { S.update = { ...s, clicked: S.update.clicked }; paintTitlebar(); settings?.paintUpdate?.(); });
 
 /* ═════ modes, filters ═════ */
+const TAB_OF = { search: "search", favorites: "search", nearby: "nearby", recent: "nearby", pvp: "pvp", status: "status" };
+// right-click a tab: the lists it holds can pop out
+const TAB_POPS = { search: ["search", "favorites"], nearby: ["nearby", "recent"], pvp: ["pvp"] };
+/** A title bar tab: where it was last (Search: favorites unless there's a search to show; Nearby: Nearby or Recent). */
+function openTab(tab) {
+  if (tab === "search") return setMode(S.keyword && !S.favOnly ? "search" : "favorites");
+  if (tab === "nearby") return setMode(S.nearbySub === "recent" && S.nearby.enabled ? "recent" : "nearby");
+  setMode(tab);
+}
+app.openTab = openTab;
+
 function setMode(mode) {
+  if (mode === "nearby" || mode === "recent") S.nearbySub = mode;
   if (mode !== S.mode) track(`tab_${mode}`);
   if (mode === "nearby" && !S.nearby.enabled) { S.mode = mode; S.screen = "list"; render(); return; }
   S.mode = mode;
@@ -222,10 +234,22 @@ const searchInput = h("input", { placeholder: "Search a character name", spellch
   onInput: () => {
     clearTimeout(searchInput._t);
     const kw = searchInput.value.trim();
-    if (!kw) clearSearch();                        // emptied: back to the start
+    if (S.favOnly) { list.scrollTop(0); list.render(); paintFooter(); return; }   // (favorites only: a name filter)
+    if (!kw) clearSearch();                        // emptied: back to your favorites
     else if (kw.length >= 2) searchInput._t = setTimeout(() => runSearch(kw), 350);
   },
-  onKeydown: (e) => { if (e.key === "Enter") runSearch(searchInput.value.trim(), true); } });
+  onKeydown: (e) => { if (e.key === "Enter" && !S.favOnly) runSearch(searchInput.value.trim(), true); } });
+
+/** The star in the search box: only your favorites (what's typed narrows them by name). */
+function favButton() {
+  return h("button.iconbtn.favonly", { class: S.favOnly ? "on" : "", html: S.favOnly ? ICONS.starFill : ICONS.star, title: "",
+    onClick: () => {
+      S.favOnly = !S.favOnly;
+      track("favorites_only");
+      setMode(S.favOnly || !S.keyword ? "favorites" : "search");
+      if (!S.favOnly && searchInput.value.trim().length >= 2 && searchInput.value.trim() !== S.keyword) runSearch(searchInput.value.trim(), true);
+    } });
+}
 
 function serverFilters() {
   return { classes: S.cfg.classes || [], factions: S.cfg.factions || [], level_min: S.cfg.level_min ?? null, level_max: S.cfg.level_max ?? null };
@@ -236,6 +260,7 @@ function clearSearch() {
   S.keyword = ""; S.searchedFilters = ""; S.results = []; S.regionState = {};
   S.gen += 1;                                     // replies still on their way are ignored
   list.scrollTop(0);
+  if (S.mode === "search") S.mode = "favorites";
   render();
 }
 
@@ -364,7 +389,11 @@ function filtersChanged(repaint = true) {
 function source() {
   if (S.mode === "nearby") return S.nearby.enabled ? S.nearby.rows.map((r) => r.char) : [];
   if (S.mode === "recent") return S.nearby.enabled ? S.nearby.recent.map((r) => r.char) : [];
-  return S.mode === "favorites" ? S.favorites : S.results;
+  if (S.mode === "favorites") {
+    const q = S.favOnly && !POP ? searchInput.value.trim().toLowerCase() : "";
+    return q ? S.favorites.filter((c) => c.name.toLowerCase().includes(q)) : S.favorites;
+  }
+  return S.results;
 }
 
 /** Each player's group on Nearby / Recent: the enemy or ally side when we know which faction it is (shown as
@@ -593,7 +622,7 @@ const list = (() => {
   function emptyState() {
     let [t, sub] = ["", ""];
     if (S.mode === "search") [t, sub] = S.keyword ? ["No Results", "Try another name or fewer filters"] : ["Search for a Character", ""];
-    else if (S.mode === "favorites") [t, sub] = ["No Favorites Yet", ""];
+    else if (S.mode === "favorites") [t, sub] = S.favOnly ? [S.favorites.length ? "No Matching Favorites" : "No Favorites Yet", ""] : ["Search for a Character", ""];
     else if (!S.nearby.enabled) return nearbyOptIn();
     else if (S.mode === "recent") t = S.nearby.recent.length ? "No Results" : "No Recent Players";
     else if (S.nearby.state === "no_admin") {
@@ -744,7 +773,7 @@ function paintFooter() {
     if (S.mode === "search" && S.keyword) {
       const total = Object.values(S.regionState).reduce((a, st) => a + (st.total || 0), 0);
       t = total ? `${n} shown of ${fmtInt(total)} matches` : "";
-    } else if (S.mode === "favorites") t = `${n} of ${S.favorites.length} favorites`;
+    } else if (S.mode === "favorites") t = S.favorites.length || S.favOnly ? `${n} of ${S.favorites.length} favorites` : "";
   }
   status.textContent = t;
 }
@@ -759,13 +788,20 @@ const hudOn = () => POP === "nearby";
 if (POP) document.title = `Shugo Tracker · ${POPPABLE[POP] || ""}`;    // (its taskbar button)
 let pvpHud = null, pvpToday = null;
 /** A tab's right-click menu: pop it out, or (popped out already) bring it back under control; PVP can clear its log. */
-async function tabMenu(mode, x, y) {
-  const open = (await win.popState()).find((p) => p.kind === mode);
-  const items = open
-    ? [{ label: `Show ${POPPABLE[mode]} Pop-Out`, onClick: () => win.popOut(mode) },
-      ...(open.clickThrough ? [{ label: "Turn Off Click Through", onClick: () => win.popClickThroughOff(mode) }] : []),
-      { label: "Close Pop-Out", onClick: () => win.popClose(mode) }]
-    : [{ label: `Pop Out ${POPPABLE[mode]}`, onClick: () => { call("usage.count", { name: "popout" }); win.popOut(mode); } }];
+async function tabMenu(modes, x, y) {
+  modes = [].concat(modes).filter((m) => m !== "recent" || S.nearby.enabled);
+  const state = await win.popState();
+  const items = [];
+  for (const mode of modes) {
+    const open = state.find((p) => p.kind === mode);
+    if (items.length) items.push("-");
+    items.push(...(open
+      ? [{ label: `Show ${POPPABLE[mode]} Pop-Out`, onClick: () => win.popOut(mode) },
+        ...(open.clickThrough ? [{ label: "Turn Off Click Through", onClick: () => win.popClickThroughOff(mode) }] : []),
+        { label: `Close ${POPPABLE[mode]} Pop-Out`, onClick: () => win.popClose(mode) }]
+      : [{ label: `Pop Out ${POPPABLE[mode]}`, onClick: () => { call("usage.count", { name: "popout" }); win.popOut(mode); } }]));
+  }
+  const mode = modes[modes.length - 1];
   if (mode === "pvp") items.push("-", { label: "Clear PVP Log…", onClick: () => {
     if (S.mode !== "pvp" || S.screen !== "list") { S.mode = "pvp"; S.screen = "list"; render(); }
     pvpList?.askClear();
@@ -950,11 +986,18 @@ function render() {
     statusView.paint();
     view.append(statusView.el);
   } else {
-    if (S.mode === "search") view.append(h("div.searchbox", {}, icon("search"), searchInput));
-    if (S.mode !== "nearby" || S.nearby.enabled) view.append(filtersBar(), list.head);
+    if (S.mode === "search" || S.mode === "favorites") view.append(h("div.searchbox", {}, icon("search"), searchInput, MOBILE && !S.favorites.length ? null : favButton()));
+    if ((S.mode === "nearby" || S.mode === "recent") && S.nearby.enabled) {
+      const seg = (mode, label, n) => h("button", { class: S.mode === mode ? "on" : "", onClick: () => setMode(mode),
+        onContextmenu: (e) => { e.preventDefault(); tabMenu([mode], e.clientX, e.clientY); } }, label, h("span.count", {}, n));
+      view.append(h("div.seg.subtabs", {}, seg("nearby", "Nearby", S.nearby.rows.length), seg("recent", "Recent", S.nearby.recent.length)));
+    }
+    if (S.mode !== "nearby" || S.nearby.enabled) view.append(filtersBar());
+    if (S.mode === "favorites" && !POP && (S.favorites.length || S.favOnly)) view.append(h("div.listlabel", {}, icon("starFill"), "Favorites"));
+    if (S.mode !== "nearby" || S.nearby.enabled) view.append(list.head);
     view.append(list.box);
     list.render();
-    if (S.mode === "search" && !MOBILE) setTimeout(() => searchInput.focus(), 0);   // (a phone would pop its keyboard)
+    if ((S.mode === "search" || S.mode === "favorites") && !MOBILE) setTimeout(() => searchInput.focus(), 0);   // (a phone would pop its keyboard)
   }
   paintFooter();
 }
@@ -1015,6 +1058,7 @@ window.__shugoBack = () => {
   const init = await call("init");
   if (!POP) call("usage.state", { screen: `${screen.width}x${screen.height}`, scale: devicePixelRatio || 1 }).catch(() => {});
   if (MOBILE && !["search", "favorites", "status"].includes(S.mode)) S.mode = "search";
+  if (S.mode === "search" && !POP) S.mode = "favorites";             // an empty search box shows your favorites
   if (LIST_POP) S.mode = POP;                           // a popped-out list is always that tab
   Object.assign(S, { cfg: init.config, version: init.version, demo: init.demo, regions: init.regions,
     favorites: init.favorites, my: init.my, nearby: init.nearby || S.nearby, game: init.game !== false });

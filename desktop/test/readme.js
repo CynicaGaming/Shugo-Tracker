@@ -23,7 +23,6 @@ const W = 560, H = 720;
     const b = await import(new URL("js/bridge.js", location.href).href);
     return b.call(m, p);
   }, [method, params]);
-  const tab = (i) => page.click(`.tabs .tab:nth-child(${i})`);
   await page.waitForTimeout(3000);
 
   // search
@@ -39,9 +38,11 @@ const W = 560, H = 720;
 
   // favorites: star a few
   for (const i of [2, 4, 5, 7]) await page.click(`.row:nth-child(${i}) .c.star`).catch(() => {});
-  await tab(2);
+  await page.fill(".searchbox input", "");                // an empty search box shows your favorites
   await shot("favorites", 800);
-  await tab(1);
+  await page.fill(".searchbox input", "Cynica");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(6000);
 
   // profile
   await page.click(".row");
@@ -60,11 +61,11 @@ const W = 560, H = 720;
   // Nearby and Recent (demo players)
   await core("nearby.enable", { on: true });
   await page.waitForTimeout(6000);
-  await tab(3);
+  await page.click(".tabs .tab:has-text('Nearby')");
   await shot("nearby", 1500);
   await core("demo.teleport", {});
   await page.waitForTimeout(3000);
-  await tab(4);
+  await page.click(".seg.subtabs button:has-text('Recent')");
   await shot("recent", 1500);
   await app.close();
 })().catch((e) => { console.error(e); process.exit(1); });

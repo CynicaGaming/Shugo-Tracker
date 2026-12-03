@@ -2,6 +2,12 @@
 
 Each release's notes come from its section here (shown in Settings → Updates). Keep each line short.
 
+## 2.10.0
+- Changed: four tabs instead of six: Search, Nearby, PVP and Server Status (Status is now Server Status)
+- Favorites live in Search: they show whenever the search box is empty, and the ☆ in the search box shows only favorites (typing then narrows them by name)
+- Recent lives in Nearby: switch between Nearby and Recent at the top; right-click the tabs to pop either list out
+- Server Status: the summary is one line, so the servers start higher; "South America" is now Latin America, like everywhere else
+
 ## 2.9.0
 - New: the Status tab shows every server (up, down or in maintenance, how full it is, the login queue) with EA, New and Creation Restricted tags, and Announcements and Patch Notes you can read in the app. It replaces the separate AION 2 Server Status app
 - New: ring a server's bell to get a notification when it goes down or comes back. Settings → Server Status can also notify you when servers start going down and when there are new Announcements or Patch Notes. On Android too

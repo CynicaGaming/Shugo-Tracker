@@ -31,7 +31,7 @@ CORE_EVENTS = ("session", "search", "search_filtered", "profile", "profile_refre
 WINDOW_EVENTS = ("tab_search", "tab_favorites", "tab_nearby", "tab_recent", "tab_pvp", "tab_status",
                  "ptab_gear", "ptab_skills", "ptab_daevanion", "ptab_stats", "ptab_cosmetics", "ptab_titles",
                  "tooltip", "compare", "popout", "update", "settings", "about", "link", "columns", "sort", "filter",
-                 "pvp_foe", "finder", "alert")
+                 "pvp_foe", "finder", "alert", "favorites_only")
 TIMES = {"search_ms": "search_n", "profile_ms": "profile_n"}      # summed milliseconds -> how many were timed
 EVENTS = CORE_EVENTS + WINDOW_EVENTS + tuple(TIMES) + tuple(TIMES.values()) + ("minutes",)
 FIRST_AFTER_S = 20           # the first message, shortly after start
