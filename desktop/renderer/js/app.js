@@ -10,7 +10,7 @@ import { AboutView } from "./about.js";
 import { FinderView } from "./finder.js";
 import { PvpFoe, PvpHud, PvpList } from "./pvp.js";
 import { nearbyChanged, playAlert } from "./alert.js";
-import { StatusView, overall, unread } from "./status.js";
+import { StatusView, overall } from "./status.js";
 
 const ROW = 38;
 const S = {                                    // everything the window shows
@@ -45,17 +45,17 @@ function paintTitlebar() {
   const sig = JSON.stringify([S.screen, S.mode, S.favorites.length, S.nearby.enabled, S.nearby.rows.length,
     S.nearby.recent.length, up0.state, up0.latest, Math.round((up0.progress || 0) * 100), up0.clicked,
     S.cfg.always_on_top, me0?.key, me0?.portrait, me0?.name, me0?.server_name, S.my.slots.some(Boolean), S.game,
-    overall(S.status.summary).cls, unread(S.status, "notice_en") + unread(S.status, "update_en"), S.notes.unread]);
+    overall(S.status.summary).cls, S.notes.unread]);
   if (sig === titleSig) return;
   titleSig = sig;
   clear(titlebar);
-  // The logo is Server Status: its corner dot is the servers' state (green all up, red down, amber maintenance), a
-  // green blip marks new announcements or patch notes. (It still goes grey while AION 2 isn't running.)
-  const o = overall(S.status.summary), news = unread(S.status, "notice_en") + unread(S.status, "update_en");
+  // The logo is Server Status: its corner dot is the servers' state (green all up, red down, amber maintenance);
+  // new posts show on the bell. (It still goes grey while AION 2 isn't running.)
+  const o = overall(S.status.summary);
   const onStatus = S.mode === "status" && S.screen === "list";
   titlebar.append(h("button.logo.st-logo", { class: [S.game ? "" : "idle", onStatus ? "on" : ""].join(" "),
     title: `Server Status · ${o.text}`, html: LOGO, onClick: () => { if (S.screen !== "list") closeScreen(); setMode("status"); } },
-    h("i.st-state", { class: o.cls }), news ? h("i.blip") : null));
+    h("i.st-state", { class: o.cls })));
   const tabs = h("div.tabs");
   if (S.screen !== "list") {
     const back = { profile: { search: "Search", favorites: "Search", nearby: "Nearby", recent: "Nearby", pvp: "PVP", status: "Server Status" }[S.mode], foe: "PVP", settings: "Back", about: "Back", finder: S.my.slots.some(Boolean) ? "Back" : "Skip" }[S.screen];

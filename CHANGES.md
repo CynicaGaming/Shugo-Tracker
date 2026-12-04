@@ -2,6 +2,9 @@
 
 Each release's notes come from its section here (shown in Settings → Updates). Keep each line short.
 
+## 2.12.3
+- The Server Status logo shows only the servers' state; new patch notes and announcements show on the bell instead of a second dot
+
 ## 2.12.2
 - Android: the profile menu opens under the profile button instead of jumping to the left; Switch Character drops down below its row
 
