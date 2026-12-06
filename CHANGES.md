@@ -2,6 +2,9 @@
 
 Each release's notes come from its section here (shown in Settings → Updates). Keep each line short.
 
+## 2.12.6
+- Fixed: the Nearby and Recent counts under the Nearby tab now update live, instead of only when you switch tabs
+
 ## 2.12.5
 - Nearby no longer restarts the whole app as administrator: Windows asks to run one small capture helper instead, and the window keeps normal rights. Declined? The Nearby tab's Try Again asks again. Ticking "Run as administrator" on the exe is no longer needed
 - If the app's background core ever stops, it restarts on its own and the window picks up where it was, instead of leaving searches spinning

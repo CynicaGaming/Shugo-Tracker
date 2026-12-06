@@ -376,8 +376,13 @@ on("nearby", (d) => {
   if (hudOn()) { hudSoon(); return; }
   if (POP === "pvp") { pvpHud?.paint(); return; }
   if (S.screen === "list") paintTitlebar();
-  if (S.mode === "nearby" || S.mode === "recent") { list.render(); paintFooter(); }
+  if (S.mode === "nearby" || S.mode === "recent") { list.render(); paintFooter(); paintSubtabs(); }
 });
+/** The Nearby / Recent counts under the tabs: kept current between full redraws, like the tab's own count. */
+function paintSubtabs() {
+  for (const el of document.querySelectorAll(".subtabs [data-sub]"))
+    el.textContent = el.dataset.sub === "recent" ? S.nearby.recent.length : S.nearby.rows.length;
+}
 
 function filtersBar() {
   const box = h("div.filters");
@@ -1039,7 +1044,7 @@ function render() {
     if (S.mode === "search" || S.mode === "favorites") view.append(h("div.searchbox", {}, icon("search"), searchInput, MOBILE && !S.favorites.length ? null : favButton()));
     if ((S.mode === "nearby" || S.mode === "recent") && S.nearby.enabled) {
       const seg = (mode, label, n) => h("button", { class: S.mode === mode ? "on" : "", onClick: () => setMode(mode),
-        onContextmenu: (e) => { e.preventDefault(); tabMenu([mode], e.clientX, e.clientY); } }, label, h("span.count", {}, n));
+        onContextmenu: (e) => { e.preventDefault(); tabMenu([mode], e.clientX, e.clientY); } }, label, h("span.count", { "data-sub": mode }, n));
       view.append(h("div.seg.subtabs", {}, seg("nearby", "Nearby", S.nearby.rows.length), seg("recent", "Recent", S.nearby.recent.length)));
     }
     if (S.mode !== "nearby" || S.nearby.enabled) view.append(filtersBar());
