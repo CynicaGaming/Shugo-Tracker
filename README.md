@@ -249,8 +249,8 @@ the next time the app starts.
 <summary><b>Why does Nearby need administrator?</b></summary>
 <br>
 Windows only lets programs running as administrator read network traffic, and Windows Firewall has to let the
-game's traffic through to it, so the first time Nearby starts, Shugo Tracker adds one firewall rule allowing
-itself in ("Shugo Tracker (Nearby)"). Search, profiles and favorites never need administrator. To skip the restart each time, right-click the exe → <b>Properties</b> →
+game's traffic through to it, so while Nearby is on, Shugo Tracker keeps one firewall rule allowing itself in
+("Shugo Tracker (Nearby)"); turning Nearby off removes it. Search, profiles and favorites never need administrator. To skip the restart each time, right-click the exe → <b>Properties</b> →
 <b>Compatibility</b> → <b>Run this program as an administrator</b>. Each update gives the exe a new name (its version), so tick it again after updating.
 </details>
 

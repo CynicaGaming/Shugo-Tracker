@@ -2,6 +2,13 @@
 
 Each release's notes come from its section here (shown in Settings → Updates). Keep each line short.
 
+## 2.12.4
+- Fixed: an update download that hits a full disk or a locked file now stops with an error (and removes the partial file) instead of hanging on "Downloading"
+- Fixed: Nearby no longer keeps the traffic state of every connection the game ever opened; long sessions with many channel changes stay lean
+- Changed: turning Nearby off removes its firewall rule ("Shugo Tracker (Nearby)"); turning it on adds it again
+- Android: links open in your browser only when they're web addresses
+- Tidied: tooltip messages are only taken from the app's own pages, unused code and outdated comments removed
+
 ## 2.12.3
 - The Server Status logo shows only the servers' state; new patch notes and announcements show on the bell instead of a second dot
 

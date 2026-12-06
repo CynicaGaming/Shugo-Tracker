@@ -6,6 +6,7 @@ import android.app.Activity
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -63,7 +64,7 @@ class MainActivity : Activity() {
         fun send(line: String) { pool.execute { core.callAttr("send", line) } }
 
         @JavascriptInterface
-        fun openUrl(url: String) { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+        fun openUrl(url: String) { openOutside(Uri.parse(url)) }
 
         /** A bell or a Status alert was turned on: ask for permission to post notifications (Android 13+). */
         @JavascriptInterface
@@ -134,6 +135,12 @@ class MainActivity : Activity() {
         try { NotificationManagerCompat.from(this).notify((System.currentTimeMillis() % 100000).toInt(), n) } catch (e: SecurityException) { /* not allowed */ }
     }
 
+    /** Links leave for the browser: web addresses only, never other apps' schemes (intent:, file:, content:…). */
+    private fun openOutside(uri: Uri) {
+        if (uri.scheme != "https" && uri.scheme != "http") return
+        try { startActivity(Intent(Intent.ACTION_VIEW, uri)) } catch (e: ActivityNotFoundException) { /* no browser */ }
+    }
+
     /** Opened from a Status notification: show Server Status (and the post it was about). */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -167,7 +174,7 @@ class MainActivity : Activity() {
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 if (request.url.host == "appassets.androidplatform.net") return false
-                startActivity(Intent(Intent.ACTION_VIEW, request.url))     // links open in the browser
+                openOutside(request.url)                                     // links open in the browser
                 return true
             }
         }

@@ -27,7 +27,6 @@ export function h(tag, attrs, ...kids) {
 
 export const clear = (el) => { while (el.firstChild) el.firstChild.remove(); return el; };
 export const fmtInt = (n) => (n == null ? "—" : Number(n).toLocaleString("en-US"));
-export const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 export const REGION_NAMES = { nae: "NA East", naw: "NA West", eu: "Europe", la: "Latin America", as: "Asia" };
 export const CLASSES = ["Gladiator", "Templar", "Ranger", "Assassin", "Spiritmaster", "Sorcerer", "Cleric", "Chanter", "Brawler"];

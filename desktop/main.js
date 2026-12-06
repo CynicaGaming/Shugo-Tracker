@@ -25,11 +25,9 @@ let quitting = false;
 let opacity = 1;
 let pinned = true;                                     // "Always on top" (the pin)
 
-/* Window events go to logs\shugo-window_<start time>.log (one per start, newest 10 kept), so a window that
-   vanishes can be explained afterwards. Same naming as the core's logs (shugotracker/logfiles.py). */
+/* Window events go to logs\shugo-window_<day>.log (one file a day, every start that day adds to it, 14 days kept,
+   the same as the core's logs: shugotracker/logfiles.py), so a window that vanishes can be explained afterwards. */
 const winLog = (() => {
-  // logs\shugo-window_<day>.log: one file a day (every start that day adds to it), 14 days kept, the same as
-  // the core's logs (shugotracker/logfiles.py).
   const dir = path.join(ROOT, "logs");
   const p2 = (n, w = 2) => String(n).padStart(w, "0");
   const day = (d = new Date()) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
@@ -400,10 +398,13 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionCheckHandler((wc, perm) => perm === "clipboard-sanitized-write" && !!wc && own(wc.getURL()));
 });
 
-ipcMain.on("tip-size", (_e, m) => { if (tipWait?.seq === m.seq) { tipWait.done(m); tipWait = null; } });
+ipcMain.on("tip-size", (e, m) => {
+  if (fromApp(e) && tipWait?.seq === m.seq) { tipWait.done(m); tipWait = null; }
+});
 /** Show `html` beside the window, level with screen y. False when neither side has room (the page then shows it
  *  inside the window instead). */
-ipcMain.handle("tip", async (_e, action, arg) => {
+ipcMain.handle("tip", async (e, action, arg) => {
+  if (!fromApp(e)) return false;
   if (action === "hide") { hideTipWin(); return null; }
   if (tipWin?.isDestroyed()) tipWin = null;
   if (!tipWin && win) makeTipWin();
@@ -507,7 +508,6 @@ app.whenReady().then(() => {
   winLog(`──── Shugo Tracker ${app.getVersion()} started${process.argv.includes("--after-update") ? " after an update" : ""}`);
   startCore();
   createWindow();
-  const cfg = readConfig();
   if (!DEMO) updater.start(60 * 60);          // at start, every hour, and when Settings opens (or Check Now)
 });
 

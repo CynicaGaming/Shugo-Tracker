@@ -1,0 +1,10 @@
+name: Feature Request
+description: An idea for Shugo Tracker
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The Idea
+      description: What you'd like, and when you'd use it in game.
+    validations: { required: true }

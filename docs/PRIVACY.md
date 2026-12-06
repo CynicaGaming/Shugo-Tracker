@@ -20,7 +20,8 @@ On Windows, everything lives in the folders next to the exe. On Android, it live
 | `logs/diagnostics/` | While Nearby runs, a copy of the game traffic it read, so a Nearby or PVP problem can be replayed from a bug report you choose to send. The last 7 days are kept (Windows) |
 
 On Windows the app also adds two things outside its folder:
-- one firewall rule, "Shugo Tracker (Nearby)", the first time Nearby starts, so Windows passes the game's traffic to it;
+- one firewall rule, "Shugo Tracker (Nearby)", while Nearby is on, so Windows passes the game's traffic to it (turning
+  Nearby off removes it);
 - a **Shugo Tracker** shortcut in your Start menu, which Windows needs before it will show the app's notifications.
 
 ## What it sends, and where

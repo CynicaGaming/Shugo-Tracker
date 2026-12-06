@@ -5,6 +5,7 @@ const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const { spawn } = require("child_process");
+const { pipeline } = require("stream/promises");
 const { app } = require("electron");
 
 const REPO = "CynicaGaming/Shugo-Tracker";
@@ -90,17 +91,23 @@ class Updater {
       if (!r.ok) throw new Error(`download ${r.status}`);
       const total = Number(r.headers.get("content-length")) || exe.size || 0;
       const hash = crypto.createHash("sha256");
-      const out = fs.createWriteStream(this.staged);
       let got = 0;
-      for await (const chunk of r.body) {
-        hash.update(chunk); out.write(chunk); got += chunk.length;
-        if (total) this.set({ progress: got / total });
-      }
-      await new Promise((res) => out.end(res));
-      if (hash.digest("hex") !== want) { fs.rmSync(this.staged, { force: true }); throw new Error("checksum mismatch"); }
+      // pipeline: waits when the disk falls behind, and a write error (disk full, file locked) ends the download
+      const set = (p) => this.set(p);
+      await pipeline(r.body, async function* (src) {
+        for await (const chunk of src) {
+          hash.update(chunk); got += chunk.length;
+          if (total) set({ progress: got / total });
+          yield chunk;
+        }
+      }, fs.createWriteStream(this.staged));
+      if (hash.digest("hex") !== want) throw new Error("checksum mismatch");
       this.target = exe.name === LEGACY_ASSET ? this.exe : path.join(this.dir, exe.name);
       this.set({ state: "ready", progress: 1 });
-    } catch (e) { this.set({ state: "error", error: String(e.message || e) }); }
+    } catch (e) {
+      fs.rmSync(this.staged, { force: true });               // never leave a partial or unchecked file behind
+      this.set({ state: "error", error: String(e.message || e) });
+    }
   }
 
   /** Swap in the new exe and start it; this copy then quits. */

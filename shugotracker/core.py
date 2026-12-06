@@ -380,6 +380,9 @@ class Core:
                 self.nearby.start()
         else:
             self.nearby.stop()
+            if not self.demo:
+                from .capture import remove_firewall_rule
+                threading.Thread(target=remove_firewall_rule, args=(self.log,), name="firewall", daemon=True).start()
         self.save()
         self._nearby_seen = None
 

@@ -431,6 +431,27 @@ class CaptureFilterTests(unittest.TestCase):
                                             ("10.0.0.2", 50961, "193.202.112.39", 13328),
                                             ("10.0.0.2", 64951, "64.25.35.157", 443)}))
 
+    def test_closed_connections_streams_are_forgotten_once_quiet(self):
+        from unittest import mock
+        try:
+            from shugotracker import capture
+        except ImportError as e:
+            self.skipTest(str(e))
+        old, live, fresh = (("1.1.1.1", 13328, "10.0.0.2", 5000), ("1.1.1.2", 13328, "10.0.0.2", 5001),
+                            ("1.1.1.3", 13328, "10.0.0.2", 5002))
+        cap = capture.GameCapture(lambda *a: None, log=lambda m: None)
+        clock = [1000.0]
+        with mock.patch("time.time", lambda: clock[0]):
+            for flow in (old, live, fresh):
+                if flow is fresh:
+                    clock[0] += capture.STREAM_IDLE_S + 1          # old and live go quiet; fresh was just heard
+                cap.streams[flow] = capture.TcpStream()
+                cap._heard[flow] = clock[0]
+            cap._prune_streams({("10.0.0.2", 5001, "1.1.1.2", 13328)})
+            self.assertEqual(set(cap.streams), {live, fresh})       # fresh: not in the TCP table yet, kept
+            cap._prune_streams(set())                               # between connections: nothing dropped
+            self.assertEqual(set(cap.streams), {live, fresh})
+
 
 class LogFileTests(unittest.TestCase):
     def test_daily_files_and_age_limit(self):

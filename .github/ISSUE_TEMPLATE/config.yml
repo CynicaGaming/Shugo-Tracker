@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Problem
+    url: https://github.com/CynicaGaming/Shugo-Tracker/security/advisories/new
+    about: Report it privately (see SECURITY.md), not as a public issue

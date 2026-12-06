@@ -45,6 +45,7 @@ def find_game_connections(process_names: set[str] = GAME_PROCESS_NAMES) -> set[t
 
 
 COMMON_PORTS = {80, 443}
+STREAM_IDLE_S = 60.0          # a closed connection's stream is forgotten after this long without a packet
 
 
 class PacketFilter:
@@ -124,6 +125,17 @@ def ensure_firewall_rule(log: Callable[[str], None] = print) -> bool:
     return code == 0
 
 
+def remove_firewall_rule(log: Callable[[str], None] = print) -> bool:
+    """Nearby turned off: take the rule out again, so nothing is left allowed in while it isn't needed.
+    Needs administrator (Nearby was running, so the app still is)."""
+    import os
+    if os.name != "nt":
+        return False
+    code, out = _netsh("delete", "rule", f"name={FIREWALL_RULE}")
+    log("firewall: rule removed" if code == 0 else f"firewall: couldn't remove the rule: {out.strip()}")
+    return code == 0
+
+
 class _Listener:
     """One raw socket on one local IPv4 address, reading on its own thread."""
 
@@ -186,6 +198,7 @@ class GameCapture:
         self.process_names = process_names or GAME_PROCESS_NAMES
         self.poll_s = poll_s
         self.streams: dict[FlowKey, TcpStream] = {}
+        self._heard: dict[FlowKey, float] = {}  # last packet per stream
         self.status = "starting"
         self._filter = PacketFilter(set())
         self._listeners: dict[str, _Listener] = {}
@@ -213,6 +226,7 @@ class GameCapture:
             self._filter = PacketFilter(conns)
             ips = {lip for (lip, _lp, _r, _rp) in conns if "." in lip and ":" not in lip}
             failed = self._listen_on(ips)
+            self._prune_streams(conns)
             if not conns:
                 status = "waiting for AION2.exe"
             elif not self._listeners:
@@ -239,6 +253,19 @@ class GameCapture:
                 self._listeners.pop(ip).stop()
         return failed
 
+    def _prune_streams(self, conns: set) -> None:
+        """Forget the streams of connections the game has closed (channel changes, arena, Shugo), so a long
+        session doesn't keep every one it ever had. Only after a minute of silence (a brand-new connection can be
+        heard before the TCP table lists it), and kept while the game is between connections, like the sockets."""
+        if not conns:
+            return
+        live = {(rip, rport, lip, lport) for (lip, lport, rip, rport) in conns}
+        quiet = time.time() - STREAM_IDLE_S
+        with self._lock:
+            for key in [k for k in self.streams if k not in live and self._heard.get(k, 0) < quiet]:
+                del self.streams[key]
+                self._heard.pop(key, None)
+
     def _on_packet(self, pkt) -> None:
         p = parse_ipv4_tcp(pkt)
         if p is None:
@@ -251,6 +278,7 @@ class GameCapture:
             st = self.streams.get(key)
             if st is None:
                 st = self.streams[key] = TcpStream()
-            out, gap = st.push(seq, data, time.time())
+            now = self._heard[key] = time.time()
+            out, gap = st.push(seq, data, now)
             if out:
                 self.on_bytes(key, out, gap)

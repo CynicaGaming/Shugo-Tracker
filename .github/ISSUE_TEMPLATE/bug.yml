@@ -1,0 +1,30 @@
+name: Bug Report
+description: Something isn't working
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Settings → Updates shows it (e.g. 2.12.4)
+    validations: { required: true }
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options: [Windows, Android]
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes:
+      label: What Happened
+      description: What you did, what you expected, and what happened instead. Screenshots help.
+    validations: { required: true }
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: >-
+        Windows: attach that day's shugo-core_<day>.log and shugo-window_<day>.log from the logs folder next to the exe.
+        For a Nearby or PVP problem, logs/diagnostics/nearby_<day>.bin lets it be replayed (it holds the game traffic
+        Nearby read, so only attach it if you're happy to share that).
