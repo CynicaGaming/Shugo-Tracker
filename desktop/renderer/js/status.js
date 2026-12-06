@@ -42,7 +42,8 @@ function sanitize(html) {
     for (const a of Array.from(el.attributes)) {
       const n = a.name.toLowerCase();
       if (n.startsWith("on") || n === "contenteditable" || n.startsWith("data-")) el.removeAttribute(a.name);
-      if ((n === "href" || n === "src") && /^\s*javascript:/i.test(a.value)) el.removeAttribute(a.name);
+      // links and sources: web addresses only (never file:, javascript:, data: or a path relative to the app)
+      if (["href", "src", "srcset", "poster", "xlink:href", "action", "formaction"].includes(n) && !/^\s*https?:/i.test(a.value)) el.removeAttribute(a.name);
     }
     if (el.tagName === "IMG" && !/^https:\/\//i.test(el.getAttribute("src") || "")) el.remove();
   });

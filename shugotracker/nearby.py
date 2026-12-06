@@ -127,7 +127,8 @@ class NearbyService:
         if self.state not in (OFF, ERROR, NO_ADMIN, NO_LIBS):
             return
         self._stop.clear()
-        if not is_admin():
+        admin = is_admin()
+        if not admin and os.name != "nt":
             self._set_state(NO_ADMIN, "needs administrator")
             return
         try:
@@ -135,11 +136,27 @@ class NearbyService:
         except Exception as e:  # noqa: BLE001  (psutil missing: running from a bare source checkout)
             self._set_state(NO_LIBS, f"capture libraries missing: {e}")
             return
-        self._set_state(STARTING, "starting capture")
+        if self.capture is not None:                # Try Again after an error: the old one goes first
+            self.capture.stop()
+            self.capture = None
         self.start_lookups()
         self.start_running_log()
-        self.capture = GameCapture(self.on_bytes, log=self._capture_log)
+        if admin:                                   # the whole app was started as administrator: capture here
+            self._set_state(STARTING, "")
+            self.capture = GameCapture(self.on_bytes, log=self._capture_log)
+        else:                                       # the usual case: only the capture helper runs as administrator
+            from .capturehelper import HelperCapture
+            self._set_state(STARTING, "Windows is asking for permission")
+            self.capture = HelperCapture(self.on_bytes, log=self._capture_log, on_declined=self._declined)
         self.capture.start()
+
+    def _declined(self) -> None:
+        """You said no to Windows' permission prompt: Nearby waits for Try Again."""
+        self.log("nearby: administrator permission declined")
+        if self.capture is not None:
+            self.capture.stop()
+            self.capture = None
+        self._set_state(NO_ADMIN, "permission declined")
 
     def start_lookups(self) -> None:
         self._workers = [w for w in self._workers if w.is_alive()]

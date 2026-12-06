@@ -2,6 +2,11 @@
 
 Each release's notes come from its section here (shown in Settings → Updates). Keep each line short.
 
+## 2.12.5
+- Nearby no longer restarts the whole app as administrator: Windows asks to run one small capture helper instead, and the window keeps normal rights. Declined? The Nearby tab's Try Again asks again. Ticking "Run as administrator" on the exe is no longer needed
+- If the app's background core ever stops, it restarts on its own and the window picks up where it was, instead of leaving searches spinning
+- Security: the app's windows only trust the app's own page files, and links in Announcements and Patch Notes open only if they're web addresses
+
 ## 2.12.4
 - Fixed: an update download that hits a full disk or a locked file now stops with an error (and removes the partial file) instead of hanging on "Downloading"
 - Fixed: Nearby no longer keeps the traffic state of every connection the game ever opened; long sessions with many channel changes stay lean

@@ -5,6 +5,7 @@ const { app, BrowserWindow, Menu, Notification, dialog, ipcMain, nativeImage, sc
 const { spawn } = require("child_process");
 const fs = require("fs");
 const path = require("path");
+const { fileURLToPath } = require("url");
 const readline = require("readline");
 const { Updater } = require("./updater");
 
@@ -69,8 +70,11 @@ function startCore() {
   const args = ["--root", ROOT, ...(DEMO ? ["--demo"] : []), ...(SHOWCASE ? ["--showcase", SHOWCASE] : [])];
   const cmd = DEV ? (process.env.PYTHON || (process.platform === "win32" ? "python" : "python3")) : path.join(process.resourcesPath, "core", "shugo-core.exe");
   const full = DEV ? ["-m", "shugotracker.core", ...args] : args;
-  core = spawn(cmd, full, { cwd: DEV ? path.join(__dirname, "..") : ROOT, windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
-  readline.createInterface({ input: core.stdout }).on("line", (line) => {
+  const proc = core = spawn(cmd, full, { cwd: DEV ? path.join(__dirname, "..") : ROOT, windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
+  let ended = false;
+  const gone = (why) => { if (!ended && proc === core) { ended = true; coreGone(why); } };
+  proc.on("error", (e) => { winLog(`core couldn't start: ${e.message}`); gone(e.message); });   // (missing, blocked by antivirus…)
+  readline.createInterface({ input: proc.stdout }).on("line", (line) => {
     let msg;
     try { msg = JSON.parse(line); } catch { return; }    // not JSON: ignore
     if (msg.event === "status.fetch") { statusFetch(msg.data); return; }        // (for this process, not the windows)
@@ -86,15 +90,39 @@ function startCore() {
       if (!wc.isDestroyed()) wc.send("core", { ...msg, id });
     } else if (msg.event) for (const w of allWindows()) w.webContents.send("core", msg);
   });
-  core.stderr.on("data", (d) => winLog(`core stderr: ${String(d).trimEnd()}`));
+  proc.stderr.on("data", (d) => winLog(`core stderr: ${String(d).trimEnd()}`));
   // A write to a core that has just exited fails later, on its own: catch it here so it can never become an
   // "uncaught exception" dialog.
-  core.stdin.on("error", (e) => winLog(`core pipe: ${e.code || e.message}`));
-  core.on("exit", (code) => {
-    winLog(`core exited (${code})`);
-    if (!quitting) win?.webContents.send("core", { event: "core_exit", data: code });
+  proc.stdin.on("error", (e) => winLog(`core pipe: ${e.code || e.message}`));
+  proc.on("exit", (code) => { winLog(`core exited (${code})`); gone(`exit code ${code}`); });
+}
+
+/** The core stopped without being asked to (a crash, or it couldn't start): start a new one and reload the windows,
+ *  which then pick up where they were from the saved settings. Three tries a minute; after that, ask. */
+let coreRestarts = [];
+function coreGone(why) {
+  if (quitting) return;
+  routes.clear();                                       // (requests to the old core will never be answered)
+  coreRestarts = coreRestarts.filter((t) => Date.now() - t < 60000);
+  if (coreRestarts.length < 3) {
+    coreRestarts.push(Date.now());
+    winLog(`restarting the core (${why})`);
+    setTimeout(() => { if (quitting) return; startCore(); reloadWindows(); }, 1000);
+    return;
+  }
+  winLog(`the core keeps stopping (${why}): asking`);
+  const box = {
+    type: "error", title: "Shugo Tracker", buttons: ["Try Again", "Close Shugo Tracker"], defaultId: 0, cancelId: 1,
+    message: "Shugo Tracker's Core Keeps Stopping",
+    detail: `${why}\n\nThe logs folder next to the app has the details. If your antivirus quarantined part of Shugo Tracker, restore it and try again.`,
+  };
+  (win ? dialog.showMessageBox(win, box) : dialog.showMessageBox(box)).then(({ response }) => {
+    if (response !== 0) { app.quit(); return; }
+    coreRestarts = [];
+    startCore(); reloadWindows();
   });
 }
+function reloadWindows() { for (const w of allWindows()) w.webContents.reload(); }
 /* ───── Server Status: the server status page and its alerts (shugotracker/status.py) ───── */
 // The page sits behind Cloudflare, which the core's plain requests can't pass: a hidden window loads it like a
 // browser (ads and trackers blocked), the core's script reads the server table out of it, and it goes back to
@@ -381,7 +409,16 @@ function hideTipWin() { tipSeq++; if (tipWin?.isVisible()) tipWin.hide(); }
    Every window shows the app's own files. Links leave for your browser (web addresses only, never local files or
    other programs), the windows can't be navigated anywhere else, and messages are only taken from the app's pages.
    (The hidden Server Status page has its own locked-down session: see statusFetch.) */
-const own = (url) => { try { return new URL(url).protocol === "file:"; } catch { return false; } };
+// Only the files in the app's own renderer folder count, never any other file on the computer.
+const PAGES = path.join(__dirname, "renderer");
+const own = (url) => {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "file:") return false;
+    const rel = path.relative(PAGES, fileURLToPath(u));
+    return !!rel && !rel.startsWith("..") && !path.isAbsolute(rel);
+  } catch { return false; }
+};
 const fromApp = (e) => own(e.senderFrame?.url || e.sender.getURL());
 function openOutside(url) {
   try { if (["https:", "http:"].includes(new URL(url).protocol)) shell.openExternal(url); } catch { /* not a URL */ }
@@ -460,29 +497,11 @@ ipcMain.handle("win", async (e, action, arg) => {
       if (kind) { from.setOpacity(v); break; }
       opacity = v; win?.setOpacity(opacity); break;
     }
-    case "relaunchAsAdmin": return relaunchAsAdmin();
     case "update": return updater.act(arg);
               // "check" | "download" | "restart" | "state"
   }
   return null;
 });
-
-/** Nearby reads the game's traffic, which Windows only allows an administrator: start an elevated copy
- *  (Windows asks), and close this one if it started. */
-function relaunchAsAdmin() {
-  if (process.platform !== "win32") return false;
-  winLog("relaunch as administrator");
-  app.releaseSingleInstanceLock();                     // let the elevated copy take over the single-instance lock
-  const ps = spawn("powershell.exe", ["-NoProfile", "-Command",
-    `try { Start-Process -FilePath '${EXE.replace(/'/g, "''")}' -Verb RunAs -WorkingDirectory '${ROOT.replace(/'/g, "''")}'; exit 0 } catch { exit 1 }`],
-  { windowsHide: true });
-  return new Promise((resolve) => ps.on("exit", (code) => {
-    winLog(`relaunch as administrator: ${code === 0 ? "started" : "declined"}`);
-    if (code === 0) setTimeout(() => app.quit(), 200);
-    else { app.requestSingleInstanceLock(); reveal(); }   // declined: this copy carries on
-    resolve(code === 0);
-  }));
-}
 
 const APP_ID = "com.cynicagaming.shugotracker";
 if (process.platform === "win32") app.setAppUserModelId(APP_ID);

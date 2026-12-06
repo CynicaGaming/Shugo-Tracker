@@ -242,8 +242,7 @@ function openFoe(id) {
   render();
 }
 async function enableNearby() {
-  S.nearby = await call("nearby.enable", { on: true });
-  if (S.nearby.state === "no_admin") win.relaunchAsAdmin();
+  S.nearby = await call("nearby.enable", { on: true });       // (Windows asks for permission: see capturehelper.py)
   render();
 }
 function openFinder(slot) {
@@ -366,16 +365,12 @@ on("card", (c) => {
   if (hudOn()) hudSoon();
 });
 
-let askedAdmin = false;
 on("game", (d) => { S.game = !!d.running; if (POP) render(); else paintTitlebar(); });
 
 on("nearby", (d) => {
   if (!POP) nearbyChanged(d, S.cfg);                    // (the enemy alert: the main window plays it, once)
   const toggled = d.enabled !== S.nearby.enabled;
   S.nearby = d;
-  // Nearby is on but this copy isn't administrator (a normal start): restart as administrator once, like
-  // turning it on does. Declined: the Nearby tab offers the button.
-  if (d.enabled && d.state === "no_admin" && !askedAdmin && !S.demo && !POP) { askedAdmin = true; win.relaunchAsAdmin(); }
   if (toggled && S.screen === "list") { render(); return; }      // filters and headers come and go with it
   for (const r of [...d.rows, ...d.recent]) S.chars.set(r.char.key, r.char);
   if (hudOn()) { hudSoon(); return; }
@@ -682,12 +677,12 @@ const list = (() => {
     else if (S.mode === "recent") t = S.nearby.recent.length ? "No Results" : "No Recent Players";
     else if (S.nearby.state === "no_admin") {
       return h("div.empty", { style: { position: "absolute", left: 0, right: 0, top: "40px" } }, h("div", {},
-        h("b", {}, "Nearby Needs Administrator"),
+        h("b", {}, "Nearby Needs Permission"),
         h("div", { style: { margin: "0 auto 14px" } }, "Windows only lets administrators read the game's traffic."),
-        h("button.btn.gold", { onClick: () => win.relaunchAsAdmin() }, "Restart as Administrator")));
+        h("button.btn.gold", { onClick: () => enableNearby() }, "Try Again")));
     }
     else t = { waiting: "Waiting for AION 2", starting: "Starting…", error: "Nearby Stopped", capturing: S.nearby.rows.length ? "No Results" : "No Players Nearby" }[S.nearby.state] || "";
-    if (S.nearby.state === "error" && S.mode === "nearby") sub = S.nearby.detail || "";
+    if (["error", "starting"].includes(S.nearby.state) && S.mode === "nearby") sub = S.nearby.detail || "";
     return h("div.empty", { style: { position: "absolute", left: 0, right: 0, top: "40px" } }, h("div", {}, h("b", {}, t), sub));
   }
 
@@ -967,7 +962,7 @@ function hudBody() {
   const nb = S.nearby;
   const note = (title, button) => box.append(h("div.hudnote", {}, h("b", {}, title), button || null));
   if (!nb.enabled) { note("Nearby Is Off", h("button.btn.gold", { onClick: () => enableNearby() }, "Turn On")); return box; }
-  if (nb.state === "no_admin") { note("Needs Administrator", h("button.btn.gold", { onClick: () => win.relaunchAsAdmin() }, "Restart as Administrator")); return box; }
+  if (nb.state === "no_admin") { note("Needs Permission", h("button.btn.gold", { onClick: () => enableNearby() }, "Try Again")); return box; }
   if (nb.state === "waiting" || nb.state === "starting") { note(nb.state === "waiting" ? "Waiting for AION 2" : "Starting…"); return box; }
   if (nb.state === "error") { note("Nearby Stopped"); return box; }
   const cols = hudCols();

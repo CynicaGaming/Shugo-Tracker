@@ -112,7 +112,6 @@ export class SettingsView {
     el.append(h("div.bar", {}, "Nearby"));
     el.append(row("Show Nearby", toggle(!!S.nearby.enabled, async (v) => {
       S.nearby = await call("nearby.enable", { on: v });
-      if (v && S.nearby.state === "no_admin") win.relaunchAsAdmin();
     })));
     el.append(row("Auto-Clear", ...steps(AUTOCLEAR, cfg.nearby_autoclear_s ?? 0, (v) => save("nearby_autoclear_s", v))));
     el.append(row("Recent Players", ...steps(RECENT, cfg.recent_max ?? 250, (v) => { cfg.recent_max = v; call("recent.max", { n: v }); })));

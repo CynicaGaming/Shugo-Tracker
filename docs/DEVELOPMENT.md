@@ -18,6 +18,7 @@ shugotracker/            the core (Python): everything that isn't drawing the wi
   aion2api.py, store.py  NCSOFT's search and character API; the profile cache (SQLite)
   profile.py, skilldata.py  profiles and skill descriptions (data/skills.json.gz)
   nearby.py, capture.py, protocol.py, tracker.py, reassembly.py, lz4block.py   Nearby: reading the game's traffic
+  capturehelper.py       Nearby's capture helper: the only part run as administrator (shugo-core --capture)
   pvplog.py              the PVP Log
   status.py              Server Status: the server table, the official boards, alerts
   notifications.py       the notifications log (the bell)
