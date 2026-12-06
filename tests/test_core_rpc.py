@@ -27,7 +27,7 @@ def wait_for(cond, timeout=15.0):
 
 class CoreRpcTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
+        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)   # (Windows: the core's log may still be open)
         self.events: list[dict] = []
         self.core = Core(self.tmp.name, self.events.append, demo=True)
 

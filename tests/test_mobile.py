@@ -126,7 +126,7 @@ class UpdaterTests(unittest.TestCase):
 
 class PageTests(unittest.TestCase):
     def test_requests_from_the_page_are_answered(self):
-        with tempfile.TemporaryDirectory() as root, mock.patch.object(mobile.Updater, "start", lambda self, s: None):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as root, mock.patch.object(mobile.Updater, "start", lambda self, s: None):
             js = FakeJs()
             mobile.start(root, js)
             try:
