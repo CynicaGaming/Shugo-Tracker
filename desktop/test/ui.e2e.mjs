@@ -1,0 +1,200 @@
+// The real app, clicked through: Electron + the Python core in demo mode (no network, no game). Every check
+// fails the run. npm run test:ui   (CI: windows-latest; Linux needs a display: xvfb-run npm run test:ui)
+import assert from "node:assert/strict";
+import { execSync } from "node:child_process";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { after, before, test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const require = createRequire(import.meta.url);
+const { _electron: electron } = require("playwright");
+const here = path.dirname(fileURLToPath(import.meta.url));
+const desktop = path.join(here, "..");
+
+let app, page;
+const errors = [];
+const byUrl = async (part, ms = 8000) => {
+  for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 100))) {
+    const w = app.windows().find((x) => x.url().includes(part));
+    if (w) return w;
+  }
+  return null;
+};
+const watch = (p) => {
+  p.on("pageerror", (e) => errors.push(`${p.url()}: ${e}`));
+  p.on("console", (m) => { if (m.type() === "error") errors.push(`${p.url()}: ${m.text()}`); });
+};
+const text = (sel, p = page) => p.locator(sel).first().innerText();
+const backToList = async () => { while (await page.locator(".tab.back").count()) await page.click(".tab.back"); };
+
+before(async () => {
+  const args = [desktop, "--demo", ...(process.platform === "linux" ? ["--no-sandbox"] : [])];
+  app = await electron.launch({ args, cwd: desktop });
+  page = await byUrl("index.html", 20000);
+  assert.ok(page, "the main window opens");
+  watch(page);
+  await page.setViewportSize({ width: 600, height: 760 }).catch(() => {});
+  await page.waitForFunction(() => window.__app?.S?.cfg, null, { timeout: 20000 });
+});
+
+after(async () => {
+  await app?.close();
+  assert.deepEqual(errors, [], "no errors in any window");
+});
+
+test("starts: the tabs, your button and the demo", async () => {
+  for (const t of ["Search", "Nearby", "PVP"]) assert.equal(await page.locator(`.tabs .tab:has-text('${t}')`).count(), 1, t);
+  assert.ok(await page.evaluate(() => window.__app.S.demo));
+});
+
+test("search lists every region and opens a profile with gear, tabs and tooltips", async () => {
+  await page.fill(".searchbox input", "Luna");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".row:not(.skeleton)", { timeout: 15000 });
+  assert.ok(await page.locator(".row:not(.skeleton)").count() > 5);
+  await page.click(".row:not(.skeleton) >> nth=0");
+  await page.waitForSelector(".pbody .gear", { timeout: 20000 });
+  assert.ok(await page.locator(".pbody .slot").count() > 5, "gear slots");
+  for (const i of [2, 3, 4, 5, 6]) {                                  // Skills, Daevanion, Stats, Cosmetics, Titles
+    await page.click(`.ptabs .tab:nth-child(${i})`);
+    await page.waitForTimeout(300);
+    assert.ok((await text(".pbody")).trim().length > 0, `profile tab ${i} shows something`);
+  }
+  await page.click(".ptabs .tab:nth-child(1)");
+  await page.evaluate(() => { window.tipsInWindow = false; });
+  await page.hover(".slot >> nth=0");
+  const tip = await byUrl("tip.html", 3000);
+  assert.ok(tip, "the tooltip window");
+  await page.waitForTimeout(600);
+  const where = await app.evaluate(({ BrowserWindow }) => {
+    const [main, t] = BrowserWindow.getAllWindows().sort((a, b) => a.id - b.id);
+    return { main: main.getBounds(), tip: t.getBounds(), shown: t.isVisible() };
+  });
+  assert.ok(where.shown && where.tip.width >= 200, `tooltip shown: ${JSON.stringify(where)}`);
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(400);
+  assert.ok(!(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().sort((a, b) => a.id - b.id)[1].isVisible())),
+    "the tooltip hides when the mouse leaves");
+  await backToList();
+});
+
+test("favorites: the star adds and removes, the favorites list shows it", async () => {
+  await page.fill(".searchbox input", "Luna");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".row:not(.skeleton) .star", { timeout: 15000 });
+  const name = await text(".row:not(.skeleton) >> nth=0");
+  await page.click(".row:not(.skeleton) >> nth=0 >> .star");
+  await page.waitForFunction(() => window.__app.S.favorites.length === 1);
+  await page.click(".favonly");
+  await page.waitForSelector(".listlabel");
+  assert.ok((await text(".view")).includes(name.split("\n")[0]));
+  await page.click(".row:not(.skeleton) >> nth=0 >> .star");
+  await page.waitForFunction(() => window.__app.S.favorites.length === 0);
+  await page.click(".favonly");
+});
+
+test("Nearby: players appear and every count stays in step with the list (2.12.6)", async () => {
+  await page.evaluate(() => window.__app.enableNearby());
+  await page.click(".tabs .tab:has-text('Nearby')");
+  await page.waitForFunction(() => window.__app.S.nearby.rows.length > 0, null, { timeout: 15000 });
+  const counts = () => page.evaluate(() => [window.__app.S.nearby.rows.length, window.__app.S.nearby.recent.length,
+    document.querySelector(".tabs .tab.on .count")?.textContent ?? "", document.querySelector(".subtabs [data-sub=nearby]")?.textContent,
+    document.querySelector(".subtabs [data-sub=recent]")?.textContent]);
+  const before = await counts();
+  await page.evaluate(() => window.__app.call("demo.teleport"));   // a new area: the crowd moves to Recent, live, no tab switch
+  await page.waitForFunction((r) => window.__app.S.nearby.recent.length !== r, before[1], { timeout: 10000 });
+  await page.waitForTimeout(500);
+  const [n, recent, tab, sub, rsub] = await counts();
+  assert.equal(tab, n ? String(n) : "", "the Nearby tab's count");
+  assert.equal(sub, String(n), "the Nearby sub-tab's count");
+  assert.equal(rsub, String(recent), "the Recent sub-tab's count");
+  await page.click(".subtabs button:has-text('Recent')");
+  assert.equal(await page.evaluate(() => window.__app.S.mode), "recent");
+  await page.click(".subtabs button:has-text('Nearby')");
+});
+
+test("Pop Out Nearby: its own slim window; a click opens the profile in the main window", async () => {
+  await page.click(".tabs .tab:has-text('Nearby')", { button: "right" });
+  await page.click(".menu .item:has-text('Pop Out Nearby')");
+  const pop = await byUrl("pop=nearby");
+  assert.ok(pop, "the pop-out opens");
+  watch(pop);
+  await pop.waitForSelector(".hudrow", { timeout: 10000 });
+  const sizes = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((w) => [w.getTitle(), ...w.getContentSize()]));
+  assert.ok(sizes.some(([t, w]) => t.includes("Nearby") && w <= 320), JSON.stringify(sizes));
+  await pop.click(".hudrow >> nth=0");
+  await page.waitForSelector(".pbody", { timeout: 5000 });
+  await backToList();
+  await pop.close();
+});
+
+test("PVP: the log lists fights and opens an opponent; Pop Out PVP locks and clicks through", async () => {
+  await page.click(".tabs .tab:has-text('PVP')");
+  await page.waitForSelector(".pvprow", { timeout: 5000 });
+  await page.click(".pvprow >> nth=0");
+  await page.waitForSelector(".pvp .phead", { timeout: 5000 });
+  await backToList();
+  await page.click(".tabs .tab:has-text('PVP')", { button: "right" });
+  await page.click(".menu .item:has-text('Pop Out PVP')");
+  const pvp = await byUrl("pop=pvp");
+  assert.ok(pvp);
+  watch(pvp);
+  await pvp.waitForTimeout(800);
+  await pvp.click(".titlebar .iconbtn >> nth=0");
+  await pvp.click(".prow:has-text('Lock Position') .toggle");
+  await pvp.click(".prow:has-text('Click Through') .toggle");
+  await pvp.waitForTimeout(300);
+  const movable = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w.getTitle().includes("PVP")).map((w) => w.isMovable()));
+  if (process.platform !== "linux") assert.ok(movable.length && !movable.some(Boolean), "Lock Position holds");   // (Linux can't lock)
+  await pvp.click(".titlebar .iconbtn >> nth=0");
+  await page.click(".tabs .tab:has-text('PVP')", { button: "right" });
+  await page.click(".menu .item:has-text('Turn Off Click Through')");
+  await pvp.waitForTimeout(400);
+  assert.ok(!(await pvp.evaluate(() => window.__app.S.cfg.pop_pvp?.click_through)), "the main window turns click-through off");
+  await pvp.close();
+});
+
+test("Server Status: servers, filters, a bell, and a post opens", async () => {
+  await page.click(".titlebar .st-logo");
+  await page.waitForSelector(".st-row", { timeout: 5000 });
+  await page.click(".st-row .st-bell >> nth=0");
+  await page.waitForSelector(".st-row .st-bell.on", { timeout: 2000 });
+  await page.click(".st-filters .pill:has-text('Asmodian')");
+  assert.ok(await page.$$eval(".st-row .side", (els) => els.length && els.every((e) => e.classList.contains("asmodian"))));
+  await page.click(".st-filters .pill:has-text('Asmodian')");
+  await page.click(".st-subs button:has-text('Patch Notes')");
+  await page.click(".st-note >> nth=0");
+  await page.waitForSelector(".st-reader h1", { timeout: 5000 });
+  await backToList();
+  await page.click(".tabs .tab:has-text('Search')");
+});
+
+test("Settings: a change is saved by the core and survives a reload", async () => {
+  await page.click(".mebtn");
+  await page.click(".menu .item:has-text('Settings')");
+  const toggle = ".setting:has(.grow:text-is('Enemy Alert')) .toggle";
+  await page.waitForSelector(toggle);
+  const was = await page.evaluate(() => !!window.__app.S.cfg.alert_enemy);
+  await page.click(toggle);
+  await page.waitForTimeout(300);
+  await page.reload();
+  await page.waitForFunction(() => window.__app?.S?.cfg, null, { timeout: 20000 });
+  assert.equal(await page.evaluate(() => !!window.__app.S.cfg.alert_enemy), !was);
+});
+
+test("the core restarts on its own if it stops, and search works again (2.12.5)", async () => {
+  const pid = await app.evaluate(() => process.pid);                         // (the core is main.js's child)
+  assert.ok(pid);
+  const kill = process.platform === "win32"
+    ? `powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \\"ParentProcessId=${pid}\\" | Where-Object { $_.CommandLine -match 'shugotracker|shugo-core' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"`
+    : `pkill -9 -P ${pid} -f shugotracker`;
+  execSync(kill);
+  await page.waitForTimeout(2500);                                              // restarted, window reloaded
+  page = await byUrl("index.html", 10000);
+  await page.waitForFunction(() => window.__app?.S?.cfg, null, { timeout: 20000 });
+  await page.click(".tabs .tab:has-text('Search')");
+  await page.fill(".searchbox input", "Ari");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".row:not(.skeleton)", { timeout: 15000 });
+});

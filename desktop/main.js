@@ -5,7 +5,7 @@ const { app, BrowserWindow, Menu, Notification, dialog, ipcMain, nativeImage, sc
 const { spawn } = require("child_process");
 const fs = require("fs");
 const path = require("path");
-const { fileURLToPath } = require("url");
+const { isAppPage } = require("./pages");
 const readline = require("readline");
 const { Updater } = require("./updater");
 
@@ -409,16 +409,7 @@ function hideTipWin() { tipSeq++; if (tipWin?.isVisible()) tipWin.hide(); }
    Every window shows the app's own files. Links leave for your browser (web addresses only, never local files or
    other programs), the windows can't be navigated anywhere else, and messages are only taken from the app's pages.
    (The hidden Server Status page has its own locked-down session: see statusFetch.) */
-// Only the files in the app's own renderer folder count, never any other file on the computer.
-const PAGES = path.join(__dirname, "renderer");
-const own = (url) => {
-  try {
-    const u = new URL(url);
-    if (u.protocol !== "file:") return false;
-    const rel = path.relative(PAGES, fileURLToPath(u));
-    return !!rel && !rel.startsWith("..") && !path.isAbsolute(rel);
-  } catch { return false; }
-};
+const own = (url) => isAppPage(url);                    // (pages.js: the app's own files only)
 const fromApp = (e) => own(e.senderFrame?.url || e.sender.getURL());
 function openOutside(url) {
   try { if (["https:", "http:"].includes(new URL(url).protocol)) shell.openExternal(url); } catch { /* not a URL */ }

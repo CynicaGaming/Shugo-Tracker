@@ -1,5 +1,6 @@
-# Every push: Python tests and live API checks, then the real app — the Python core plus the Electron window,
-# built into one portable ShugoTracker.exe — with screenshots in demo mode (pushed to the ci-screenshots branch).
+# Every push: the release gate (docs/TESTING.md). Offline checks must pass: the core's tests, the window's tests,
+# the real app clicked through in demo mode, and the built exe starting on Windows. Live NCSOFT checks and the
+# screenshots (pushed to the ci-screenshots branch) only warn, so an NCSOFT outage can't block a release.
 name: Tests
 
 on:
@@ -22,17 +23,22 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
-      - run: python -m pip install -r requirements.txt pyinstaller
+      - run: python -m pip install -r requirements.txt pyinstaller coverage
 
-      - name: Unit tests
+      - name: Core tests (Python, with coverage; fails under 80%)
         shell: pwsh
         run: |
-          python -m unittest discover -s tests -t . *> tests.txt
+          python -m coverage run --source=shugotracker -m unittest discover -s tests -t . *> tests.txt
           $code = $LASTEXITCODE
           if ($code -ne 0) { Get-Content tests.txt | Select-Object -Last 40 | ForEach-Object { Write-Output "::error title=tests::$_" } }
+          $total = (python -m coverage report | Select-Object -Last 1)
+          Write-Output "::notice title=coverage::$total"
+          python -m coverage report --fail-under=80 *> $null
+          if ($LASTEXITCODE -ne 0) { Write-Output "::error title=coverage::below 80%: $total"; exit 1 }
           exit $code
 
-      - name: Live API check (real search + details through the app's own client)
+      - name: Live API check (real search + details through the app's own client; warns only)
+        continue-on-error: true
         shell: pwsh
         run: |
           python -m shugotracker.cli --search-cli Luna *> live.txt
@@ -70,11 +76,18 @@ jobs:
         working-directory: desktop
         run: npm install --no-audit --no-fund && npm install --no-save --no-audit --no-fund playwright@1.65.1
 
-      - name: Window unit tests (column layout, sorting, Alt-compare)
+      - name: Window tests (helpers, updater, page trust)
         working-directory: desktop
-        run: node --test test/unit.mjs
+        run: npm test
+
+      - name: Click-through tests (the real app in demo mode)
+        working-directory: desktop
+        env:
+          PYTHON: python
+        run: npm run test:ui
 
       - name: Screenshots of the real window (demo data)
+        continue-on-error: true
         working-directory: desktop
         env:
           PYTHON: python

@@ -105,7 +105,7 @@ class Updater {
       this.target = exe.name === LEGACY_ASSET ? this.exe : path.join(this.dir, exe.name);
       this.set({ state: "ready", progress: 1 });
     } catch (e) {
-      fs.rmSync(this.staged, { force: true });               // never leave a partial or unchecked file behind
+      try { fs.rmSync(this.staged, { force: true }); } catch { /* locked (antivirus): replaced by the next download */ }
       this.set({ state: "error", error: String(e.message || e) });
     }
   }

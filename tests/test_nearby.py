@@ -431,6 +431,45 @@ class CaptureFilterTests(unittest.TestCase):
                                             ("10.0.0.2", 50961, "193.202.112.39", 13328),
                                             ("10.0.0.2", 64951, "64.25.35.157", 443)}))
 
+    def capture_module(self):
+        try:
+            from shugotracker import capture
+        except ImportError as e:  # psutil missing here
+            self.skipTest(str(e))
+        return capture
+
+    def test_packets_from_the_game_become_ordered_bytes_and_others_are_ignored(self):
+        C = self.capture_module()
+        got = []
+        cap = C.GameCapture(lambda flow, data, gap: got.append((flow, bytes(data), gap)), log=lambda m: None)
+        cap._filter = C.PacketFilter({("2.2.2.2", 5000, "1.1.1.1", 13328)})
+        cap._on_packet(ip_tcp(b"first-", seq=7))            # (the stream starts where it's first heard)
+        cap._on_packet(ip_tcp(b"third", seq=19))            # arrives early: held back
+        cap._on_packet(ip_tcp(b"web", sport=443, seq=1))     # not the game: dropped
+        cap._on_packet(ip_tcp(b"", seq=24))                 # no payload: dropped
+        cap._on_packet(ip_tcp(b"second", seq=13))
+        self.assertEqual(b"".join(d for _f, d, _g in got), b"first-secondthird")
+        self.assertEqual(got[0][0], ("1.1.1.1", 13328, "2.2.2.2", 5000))
+
+    def test_game_connections_come_from_the_game_process_only(self):
+        C = self.capture_module()
+        from collections import namedtuple
+        from unittest import mock
+        addr = namedtuple("addr", "ip port")
+        conn = namedtuple("conn", "pid laddr raddr status")
+        proc = lambda pid, name: mock.Mock(info={"pid": pid, "name": name})          # noqa: E731
+        procs = [proc(10, "Aion2.exe"), proc(11, "chrome.exe")]
+        conns = [conn(10, addr("10.0.0.2", 5000), addr("1.1.1.1", 13328), "ESTABLISHED"),
+                 conn(10, addr("10.0.0.2", 5001), None, "LISTEN"),
+                 conn(11, addr("10.0.0.2", 6000), addr("8.8.8.8", 443), "ESTABLISHED")]
+        ps = C.psutil
+        with mock.patch.object(ps, "process_iter", return_value=procs), \
+                mock.patch.object(ps, "net_connections", return_value=conns), \
+                mock.patch.object(ps, "CONN_ESTABLISHED", "ESTABLISHED"):
+            self.assertEqual(C.find_game_connections(), {("10.0.0.2", 5000, "1.1.1.1", 13328)})
+        with mock.patch.object(ps, "process_iter", return_value=[procs[1]]):
+            self.assertEqual(C.find_game_connections(), set())
+
     def test_closed_connections_streams_are_forgotten_once_quiet(self):
         from unittest import mock
         try:
