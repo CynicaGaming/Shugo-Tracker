@@ -15,7 +15,7 @@
     "test:ui": "node --test test/ui.e2e.mjs"
   },
   "devDependencies": {
-    "electron": "45.3.4",
+    "electron": "45.6.1",
     "electron-builder": "26.18.1"
   },
   "build": {
