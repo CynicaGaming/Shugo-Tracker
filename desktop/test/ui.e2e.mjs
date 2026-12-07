@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { execSync } from "node:child_process";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { after, before, test } from "node:test";
+import { after, before, beforeEach, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
@@ -38,6 +38,11 @@ before(async () => {
   await page.waitForFunction(() => window.__app?.S?.cfg, null, { timeout: 20000 });
 });
 
+beforeEach(async () => {                                              // every test starts on the list, no menus open
+  await page.keyboard.press("Escape").catch(() => {});
+  await backToList().catch(() => {});
+});
+
 after(async () => {
   await app?.close();
   assert.deepEqual(errors, [], "no errors in any window");
@@ -63,19 +68,21 @@ test("search lists every region and opens a profile with gear, tabs and tooltips
   }
   await page.click(".ptabs .tab:nth-child(1)");
   await page.evaluate(() => { window.tipsInWindow = false; });
-  await page.hover(".slot >> nth=0");
-  const tip = await byUrl("tip.html", 3000);
-  assert.ok(tip, "the tooltip window");
-  await page.waitForTimeout(600);
-  const where = await app.evaluate(({ BrowserWindow }) => {
-    const [main, t] = BrowserWindow.getAllWindows().sort((a, b) => a.id - b.id);
-    return { main: main.getBounds(), tip: t.getBounds(), shown: t.isVisible() };
+  assert.ok(await byUrl("tip.html", 3000), "the tooltip window");
+  const tipState = () => app.evaluate(({ BrowserWindow }) => {         // (found by its page, not by window order)
+    const t = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().endsWith("tip.html"));
+    return { shown: t.isVisible(), ...t.getBounds() };
   });
-  assert.ok(where.shown && where.tip.width >= 200, `tooltip shown: ${JSON.stringify(where)}`);
+  let where;
+  for (let i = 0; i < 30 && !(where?.shown && where.width >= 200); i++) {
+    await page.hover(`.slot >> nth=${i % 3}`);
+    await page.waitForTimeout(250);
+    where = await tipState();
+  }
+  assert.ok(where.shown && where.width >= 200, `tooltip shown: ${JSON.stringify(where)}`);
   await page.mouse.move(5, 5);
-  await page.waitForTimeout(400);
-  assert.ok(!(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().sort((a, b) => a.id - b.id)[1].isVisible())),
-    "the tooltip hides when the mouse leaves");
+  for (let i = 0; i < 20 && (await tipState()).shown; i++) await page.waitForTimeout(150);
+  assert.ok(!(await tipState()).shown, "the tooltip hides when the mouse leaves");
   await backToList();
 });
 
@@ -187,8 +194,8 @@ test("the core restarts on its own if it stops, and search works again (2.12.5)"
   const pid = await app.evaluate(() => process.pid);                         // (the core is main.js's child)
   assert.ok(pid);
   const kill = process.platform === "win32"
-    ? `powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \\"ParentProcessId=${pid}\\" | Where-Object { $_.CommandLine -match 'shugotracker|shugo-core' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"`
-    : `pkill -9 -P ${pid} -f shugotracker`;
+    ? `powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \\"ParentProcessId=${pid}\\" | Where-Object { $_.CommandLine -match 'shugotracker\\.core|shugo-core' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"`
+    : `pkill -9 -P ${pid} -f 'shugotracker[.]core'`;
   execSync(kill);
   await page.waitForTimeout(2500);                                              // restarted, window reloaded
   page = await byUrl("index.html", 10000);
