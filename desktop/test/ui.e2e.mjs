@@ -73,16 +73,25 @@ test("search lists every region and opens a profile with gear, tabs and tooltips
     const t = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().endsWith("tip.html"));
     return { shown: t.isVisible(), ...t.getBounds() };
   });
-  let where;
-  for (let i = 0; i < 30 && !(where?.shown && where.width >= 200); i++) {
+  // Beside the window when the screen has room (moved to the left edge to make some), else inside it (main.js).
+  const room = await app.evaluate(({ BrowserWindow, screen }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().includes("index.html"));
+    const wa = screen.getDisplayMatching(w.getBounds()).workArea;
+    w.setPosition(wa.x, wa.y);
+    return wa.width - w.getBounds().width >= 340;
+  });
+  const shown = async () => room ? (await tipState()).shown && (await tipState()).width >= 200
+    : page.locator("body > .tip").first().isVisible().catch(() => false);
+  let ok = false;
+  for (let i = 0; i < 30 && !ok; i++) {
     await page.hover(`.slot >> nth=${i % 3}`);
     await page.waitForTimeout(250);
-    where = await tipState();
+    ok = await shown();
   }
-  assert.ok(where.shown && where.width >= 200, `tooltip shown: ${JSON.stringify(where)}`);
+  assert.ok(ok, `tooltip shown (${room ? "its own window" : "inside the window"}): ${JSON.stringify(await tipState())}`);
   await page.mouse.move(5, 5);
-  for (let i = 0; i < 20 && (await tipState()).shown; i++) await page.waitForTimeout(150);
-  assert.ok(!(await tipState()).shown, "the tooltip hides when the mouse leaves");
+  for (let i = 0; i < 20 && await shown(); i++) await page.waitForTimeout(150);
+  assert.ok(!(await shown()), "the tooltip hides when the mouse leaves");
   await backToList();
 });
 
