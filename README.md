@@ -9,8 +9,7 @@
   <br><sub><a href="https://github.com/CynicaGaming/Shugo-Tracker/releases/latest">Latest release notes</a></sub>
 </p>
 
-<p align="center">Look up any AION 2 character, see what they're wearing, and know who's around you.<br>
-A small window that sits on top of the game. Also on Android.</p>
+<p align="center">AION 2 character lookup and nearby-player tracker for Windows and Android.</p>
 
 <p align="center">
   <img src="docs/images/hero.png" alt="Search results and a character's gear with an item tooltip" width="92%">
@@ -18,81 +17,38 @@ A small window that sits on top of the game. Also on Android.</p>
 
 ## Search
 
-<table>
-<tr>
-<td width="52%"><img src="docs/images/search.png" alt="Search results"></td>
-<td>
-
-Every Global region at once, as you type.
-
-Filter by faction, class and level, sort by any column, and pick which columns you see.
-
-</td>
-</tr>
-</table>
+<p align="center"><img src="docs/images/search.png" alt="Search results" width="60%"></p>
 
 ## Profiles
 
-<table>
-<tr>
-<td>
+<p align="center"><img src="docs/images/gear.png" alt="A character's gear with an item tooltip" width="60%"></p>
 
-Hover anything for the game's own tooltip: gear, mana stones, Arcana sets, skills at that character's level.
-
-Hold **Alt** over an item to compare it with yours.
-
-</td>
-<td width="52%"><img src="docs/images/gear.png" alt="A character's gear with an item tooltip"></td>
-</tr>
-</table>
+<p align="center">Hold <b>Alt</b> over an item to compare it with your own.</p>
 
 <p align="center">
   <img src="docs/images/skills.png" alt="Skills with a skill tooltip" width="48%">
   <img src="docs/images/daevanion.png" alt="A Daevanion board, searching for Accuracy" width="48%">
 </p>
 
-<p align="center">Daevanion boards in the game's own art. <b>Search a board</b> and every match lights up; zoom in to look closer.</p>
-
 ## Nearby and PVP
 
-<table>
-<tr>
-<td width="52%"><img src="docs/images/nearby.png" alt="Nearby players"></td>
-<td>
-
-The players around you, enemies and allies, with their combat power and gear score. **Recent** remembers everyone you've crossed paths with.
-
-The **PVP** log keeps every kill, death, assist and duel, and every fight with each player.
-
-Right-click a tab to **pop it out** as a slim overlay over the game.
-
-<sub>Windows only, and off until you turn it on. It reads the game's traffic on your own PC and never sends or changes anything. See <a href="#frequently-asked-questions">the FAQ</a>.</sub>
-
-</td>
-</tr>
-</table>
-
 <p align="center">
-  <img src="docs/images/pvp.png" alt="The PVP log" width="48%">
-  <img src="docs/images/recent.png" alt="Recent players" width="48%">
+  <img src="docs/images/nearby.png" alt="Nearby players" width="32%">
+  <img src="docs/images/recent.png" alt="Recent players" width="32%">
+  <img src="docs/images/pvp.png" alt="The PVP log" width="32%">
 </p>
+
+<p align="center">Right-click a tab to pop it out over the game.</p>
+
+<p align="center"><sub>Windows only, and off until you turn it on. It reads the game's traffic on your own PC and never sends or changes anything (<a href="#frequently-asked-questions">FAQ</a>).</sub></p>
 
 ## Server Status
 
-<table>
-<tr>
-<td>
+<p align="center"><img src="docs/images/status.png" alt="Server Status" width="60%"></p>
 
-Click the logo for every server's status, population and login queue.
+<p align="center">Click the logo to open it. The bell on a server notifies you when it goes down or comes back.</p>
 
-Ring a server's **bell** to know when it goes down or comes back. Announcements and Patch Notes open right in the app.
-
-<sub>Server status comes from aion2.gaming.tools; Announcements and Patch Notes from NCSOFT's official boards.</sub>
-
-</td>
-<td width="52%"><img src="docs/images/status.png" alt="Server Status"></td>
-</tr>
-</table>
+<p align="center"><sub>Server status from aion2.gaming.tools; Announcements and Patch Notes from NCSOFT.</sub></p>
 
 ## Android
 
@@ -100,15 +56,14 @@ Ring a server's **bell** to know when it goes down or comes back. Announcements 
   <img src="docs/images/android.png" alt="The Android app: search, an item tooltip and a character's stats" width="92%">
 </p>
 
-<p align="center">Search, profiles, favorites and Server Status on your phone. Nearby and PVP stay on Windows, beside the game.</p>
+<p align="center">Everything except Nearby and PVP.</p>
 
 ## Also
 
-- Star favorites, and save up to five of your own characters to switch between.
-- Always on top, any opacity, resizable from any edge.
-- One portable exe. Everything it keeps stays in its own folder.
+- Up to five of your own characters; switch between them from your name in the top right.
+- Portable: one exe, and everything it saves stays in its folder.
 - Updates itself.
-- No account. Anonymous usage statistics can be turned off in Settings ([what it sends](docs/PRIVACY.md)).
+- No account. Anonymous usage stats are on by default and can be turned off in Settings ([what's sent](docs/PRIVACY.md)).
 
 <p align="center">
   <img src="docs/images/favorites.png" alt="Favorites" width="32%">
