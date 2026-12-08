@@ -53,7 +53,7 @@ class ParseProfileTests(unittest.TestCase):
         # NCSOFT only names wings: their stats come from the bundled data (wingdata.py), at their level
         ws = p.wing_stats
         self.assertEqual((ws["name"], ws["level"]), ("Forest Spirit Wings", 0))
-        self.assertTrue(ws["equip"] and ws["owned"] and ws["url"].startswith("https://metabot.gg/"))
+        self.assertTrue(ws["equip"] and ws["owned"])
 
     def test_wing_stats_by_level(self):
         from shugotracker import wingdata
@@ -63,17 +63,18 @@ class ParseProfileTests(unittest.TestCase):
         self.assertEqual(wingdata.stats(30101100, 99)["level"], 10)             # past the top: the top
         self.assertIsNone(wingdata.stats(1))                                     # unknown (or cosmetic) wings
 
-    def test_wing_page_parser(self):
+    def test_wing_table_is_complete(self):
+        """The hand-kept table: every wing has a name, equipped stats, and 11 owned levels matching its stat list."""
+        import json
         import os
-        import sys
-        sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
-        from fetch_wings import parse_wing_page
-        with open(os.path.join(os.path.dirname(__file__), "fixtures", "metabot_wing_talisra.html"), encoding="utf-8") as f:
-            wid, w = parse_wing_page(f.read(), "https://metabot.gg/en/aion-2/wings/talisra-wings")
-        self.assertEqual((wid, w["name"]), ("30101100", "Talisra Wings"))
-        self.assertEqual(w["equip"], [["Attack Bonus", "+60"], ["Accuracy Bonus", "+35"], ["Cooldown Reduction", "+4%"], ["Defense Bonus", "+400"]])
-        self.assertEqual(w["owned"]["stats"], ["Flight Power", "Defense Bonus", "Attack Bonus", "Accuracy Bonus"])
-        self.assertEqual((len(w["owned"]["levels"]), w["owned"]["levels"][10][0]), (11, "+300"))
+        with open(os.path.join(os.path.dirname(__file__), "..", "shugotracker", "data", "wings.json"), encoding="utf-8") as f:
+            wings = json.load(f)
+        self.assertGreaterEqual(len(wings), 26)
+        for wid, w in wings.items():
+            self.assertTrue(wid.isdigit() and w["name"] and w["equip"], wid)
+            self.assertTrue(all(len(pair) == 2 for pair in w["equip"]), wid)
+            self.assertEqual(len(w["owned"]["levels"]), 11, wid)
+            self.assertTrue(all(len(lv) == len(w["owned"]["stats"]) for lv in w["owned"]["levels"]), wid)
 
     def test_skills(self):
         by = {s.name: s for s in self.p.skills}

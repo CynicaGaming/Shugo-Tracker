@@ -1,7 +1,6 @@
 // A character's profile, laid out like the game's windows. The whole profile (info, gear, every item's details)
 // is loaded before it's shown, so tabs and tooltips never wait.
 import { MOBILE, call, on, track, trackTime } from "./bridge.js";
-import { openLink } from "./about.js";
 import { CLASS_COLORS, GRADE_COLORS, ICONS, REGION_NAMES, clear, fmtDelta, fmtInt, gradeColor, h, num, statDeltas } from "./dom.js";
 import { closeMenus } from "./menu.js";
 
@@ -491,8 +490,7 @@ export class ProfileView {
   wingHover(el, it, ws) {
     const show = (e) => showTip(wingTip(it, ws), e.clientX, e.clientY);
     el.addEventListener("mouseenter", show);
-    // a click opens their MetaBot.GG page (the credit their terms ask for, like the skills); a phone's tap shows the tip
-    el.addEventListener("click", (e) => { if (!MOBILE && ws?.url) openLink(ws.url); else show(e); });
+    el.addEventListener("click", show);                  // (a phone's tap)
     el.addEventListener("mouseleave", () => hideTip());
   }
 
@@ -529,7 +527,7 @@ export class ProfileView {
 const GRADE_HEAD = { Common: "#34373e", Rare: "#1e3d27", Legend: "#1b3350", Unique: "#4a3a16", Epic: "#4a2814", Special: "#163f3c", Mythic: "#4a1a2c" };
 
 
-/** The wings' tooltip: the item card's head, then what they give worn and owned (from MetaBot.GG). */
+/** The wings' tooltip: the item card's head, then what they give worn and owned. */
 function wingTip(it, ws) {
   const t = itemTip(it, {});
   const body = t.querySelector(".body");
@@ -538,7 +536,6 @@ function wingTip(it, ws) {
   const rows = (list) => list.map(([n, v]) => h("div.r", {}, h("span", {}, n), h("span.v", {}, v)));
   body.append(label("When Equipped"), ...rows(ws.equip));
   if (ws.owned.length) body.append(h("div.hr"), label(`Owned Effect · +${ws.level}`), ...rows(ws.owned));
-  body.append(h("div.hr"), h("div.faint", { style: { fontSize: "11px" } }, "Wing stats from MetaBot.GG"));
   return t;
 }
 

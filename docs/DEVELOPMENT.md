@@ -18,7 +18,7 @@ desktop/                 the Windows app (Electron)
 shugotracker/            the core (Python): everything that isn't drawing the window
   core.py                the core: JSON lines over stdin/stdout, one rpc_* method per request
   aion2api.py, store.py  NCSOFT's search and character API; the profile cache (SQLite)
-  profile.py, skilldata.py  profiles and skill descriptions (data/skills.json.gz)
+  profile.py, skilldata.py, wingdata.py  profiles, skill descriptions (data/skills.json.gz), wing stats (data/wings.json)
   nearby.py, capture.py, protocol.py, tracker.py, reassembly.py, lz4block.py   Nearby: reading the game's traffic
   capturehelper.py       Nearby's capture helper: the only part run as administrator (shugo-core --capture)
   pvplog.py              the PVP Log
@@ -93,4 +93,5 @@ up within the hour.
 
 - The usage statistics server (a Cloudflare Worker) and its admin panel are kept outside this repository.
 - Server ids and names come from the GPL-3.0 A2Tools-DPS-Meter project (see `shugotracker/server_table.py`).
-- Skill descriptions are refreshed weekly by the **Update skill data** workflow (`tools/fetch_skills.py`).
+- Skill descriptions (`shugotracker/data/skills.json.gz`) and wing stats (`shugotracker/data/wings.json`) are the app's
+  own data, keyed by the game's IDs. After a patch, edit them by hand: `wingdata.py` shows a wing entry's shape.

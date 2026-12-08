@@ -36,7 +36,7 @@ class Skill:
     acquired: bool
     icon: str | None = None
     need_level: int = 0
-    skill_id: int = 0          # the game's ID (also MetaBot.GG's): finds the description in skilldata
+    skill_id: int = 0          # the game's ID: finds the description in skilldata
 
 
 @dataclass

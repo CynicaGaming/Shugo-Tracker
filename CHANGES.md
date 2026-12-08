@@ -3,7 +3,7 @@
 Each release's notes come from its section here (shown in Settings → Updates). Keep each line short.
 
 ## 2.12.15
-- Changed: your wings moved from Cosmetics to the end of Equipment, with a tooltip showing what they give when equipped and owned at their level (from MetaBot.GG)
+- Changed: your wings moved from Cosmetics to the end of Equipment, with a tooltip showing what they give when equipped and owned at their level
 - Changed: when the Server column doesn't fit (on Android, or a narrow window), the server and region show under each name
 - Changed: Philosopher's Stone lines always come last in an item's stats
 - Removed: the Area column and Name This Area

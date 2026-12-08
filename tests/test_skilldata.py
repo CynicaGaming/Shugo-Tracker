@@ -14,10 +14,9 @@ class SkillDataTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         path = os.path.join(self.tmp.name, "skills.json.gz")
         data = {"skills": {"16010000": {"name": "Cold Shock", "class": "Spiritmaster",
-                                        "url": "https://metabot.gg/en/aion-2/skills/cold-shock",
                                         "text": ["Deals 54", "Deals 75", "Deals 97"],
                                         "cd": ["", "8s", "8s"], "mp": ["", "", "10"]},
-                           "name:Chanter:Survival Willpower": {"name": "Survival Willpower", "url": "u",
+                           "name:Chanter:Survival Willpower": {"name": "Survival Willpower",
                                                                "text": ["Increases resist"]}}}
         with gzip.open(path, "wt", encoding="utf-8") as f:
             json.dump(data, f)
@@ -34,7 +33,6 @@ class SkillDataTest(unittest.TestCase):
     def test_level(self):
         t = skilldata.describe(16010000, 2)
         self.assertEqual((t.name, t.text, t.level, t.max_level, t.cooldown), ("Cold Shock", "Deals 75", 2, 3, "8s"))
-        self.assertTrue(t.url.endswith("/cold-shock"))
 
     def test_clamped(self):
         self.assertEqual(skilldata.describe(16010000, 0).level, 1)       # not learned: level 1
