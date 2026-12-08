@@ -10,6 +10,7 @@ desktop/                 the Windows app (Electron)
   preload.js             the only bridge from the page to main.js and the core (window.shugo)
   updater.js             self-update from GitHub Releases (checksum-verified)
   pages.js               which pages are the app's own (trusted with the window controls and the core)
+  iconcache.js           item and skill icons kept in cache\icons (shrunk to 128 px); main.js routes https through it
   renderer/              the page: index.html, js/*.js (ES modules), css/*.css. Shared with the Android app
   launcher/Launcher.cs   the small exe users run: unpacks the app once per version and starts it
   build-exe.ps1          builds desktop/dist/ShugoTracker.exe

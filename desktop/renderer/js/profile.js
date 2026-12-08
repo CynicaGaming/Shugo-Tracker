@@ -618,8 +618,9 @@ function skillTip(s, info) {
 // node colours as the game's board draws them (Unique corners are orange there, not item gold)
 const NODE_COLORS = { Common: "#a39d84", Rare: GRADE_COLORS.Rare, Legend: GRADE_COLORS.Legend, Unique: "#e8792b" };
 // The game's own node tiles, as NCSOFT's character page shows them: one per grade, closed and opened, and a
-// start tile per class (named as the game names classes inside).
-const TILE = "https://assets.playnccdn.com/static-aion2/characters/img/daevanion/board_icon_";
+// start tile per class (named as the game names classes inside). Bundled in img/daevanion, so a redesign of
+// NCSOFT's site can't break the board (source: assets.playnccdn.com/static-aion2/characters/img/daevanion/).
+const TILE = new URL("../img/daevanion/board_icon_", import.meta.url).href;   // (absolute: a CSS variable resolves url() against the stylesheet)
 const START_TILE = { Gladiator: "gladiator", Templar: "templar", Ranger: "ranger", Assassin: "assassin", Spiritmaster: "elementalist",
   Sorcerer: "sorcerer", Cleric: "cleric", Chanter: "chanter", Brawler: "fighter" };
 const tileOf = (n, cls) => n.kind === "Start" ? (START_TILE[cls] ? `${TILE}start_${START_TILE[cls]}.png` : null)

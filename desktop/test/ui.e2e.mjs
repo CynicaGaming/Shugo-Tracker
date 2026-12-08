@@ -109,6 +109,12 @@ test("Daevanion: Search Nodes lights up the matching nodes and counts them", asy
   await openBoard();
   const all = await page.locator(".board .node").count();
   assert.equal(await page.locator(".board .node.tiled").count(), all, "every node uses the game's tile");
+  const tile = await page.evaluate(async () => {                       // bundled with the app, not fetched from NCSOFT
+    const u = getComputedStyle(document.querySelector(".node.tiled")).getPropertyValue("--tile").match(/url\("?([^")]+)"?\)/)[1];
+    const img = new Image(); img.src = u; await img.decode();
+    return { url: img.src, width: img.naturalWidth };
+  });
+  assert.ok(tile.url.startsWith("file:") && tile.width > 0, JSON.stringify(tile));
   assert.ok(!(await page.locator(".bfind input").isVisible()), "the search starts folded into the spyglass");
   await page.click(".bfind .bspy");
   assert.ok(await page.locator(".bfind input").evaluate((e) => e === document.activeElement), "the spyglass opens the box, ready to type");

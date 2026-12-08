@@ -1,11 +1,12 @@
 // Shugo Tracker (Electron): the window, and the Python core running behind it.
 //
 // Portable: everything lives in folders next to ShugoTracker.exe (data, cache, logs), Chromium's own cache too.
-const { app, BrowserWindow, Menu, Notification, dialog, ipcMain, nativeImage, screen, session, shell } = require("electron");
+const { app, BrowserWindow, Menu, Notification, dialog, ipcMain, nativeImage, net, protocol, screen, session, shell } = require("electron");
 const { spawn } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 const { isAppPage } = require("./pages");
+const { iconCache } = require("./iconcache");
 const readline = require("readline");
 const { Updater } = require("./updater");
 
@@ -424,6 +425,14 @@ app.whenReady().then(() => {
   // no permissions for the pages, except copying a name to the clipboard
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(perm === "clipboard-sanitized-write" && own(wc.getURL())));
   session.defaultSession.setPermissionCheckHandler((wc, perm) => perm === "clipboard-sanitized-write" && !!wc && own(wc.getURL()));
+  // item and skill icons: kept for good in cache\icons (iconcache.js); every other request goes straight through
+  const shrink = (buf) => {
+    const img = nativeImage.createFromBuffer(buf);
+    const { width, height } = img.getSize();
+    return width > 128 || height > 128 ? img.resize({ width: 128, height: Math.round(128 * height / width), quality: "best" }).toPNG() : buf;
+  };
+  const icons = iconCache(path.join(ROOT, "cache", "icons"), (req) => net.fetch(req, { bypassCustomProtocolHandlers: true }), shrink);
+  protocol.handle("https", icons.handle);
 });
 
 ipcMain.on("tip-size", (e, m) => {

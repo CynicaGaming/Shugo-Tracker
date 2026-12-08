@@ -6,10 +6,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterEach, beforeEach, test } from "node:test";
 
 const require = createRequire(import.meta.url);
+const here = path.dirname(fileURLToPath(import.meta.url));
 const { Updater, bullets } = require("../updater.js");
 const { isAppPage } = require("../pages.js");
 
@@ -142,4 +143,70 @@ test("quitting with an update ready installs it", async () => {
   await u.act("download");
   u.onQuit();
   assert.ok(fs.existsSync(path.join(dir, "Shugo-Tracker-99.0.0-Windows.exe")));
+});
+
+// ───── bundled Daevanion tiles (profile.js tileOf) ─────
+test("every Daevanion tile the board can ask for is bundled", () => {
+  const src = fs.readFileSync(path.join(here, "..", "renderer", "js", "profile.js"), "utf8");
+  const starts = [...src.match(/const START_TILE = \{([^}]+)\}/)[1].matchAll(/"([a-z]+)"/g)].map((m) => `start_${m[1]}`);
+  const grades = ["common", "rare", "legend", "unique"].flatMap((g) => [g, `${g}_open`]);
+  assert.equal(starts.length, 9);
+  for (const n of [...grades, ...starts]) {
+    assert.ok(fs.existsSync(path.join(here, "..", "renderer", "img", "daevanion", `board_icon_${n}.png`)), n);
+  }
+});
+
+// ───── icon cache (iconcache.js) ─────
+test("icons are fetched once, then served from the cache folder", async () => {
+  const { iconCache } = require("../iconcache.js");
+  const icons = path.join(dir, "icons");
+  const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
+  let calls = 0;
+  const upstream = async (req) => {
+    calls++;
+    if (req.url.includes("missing")) return new Response("nope", { status: 404, headers: { "content-type": "text/html" } });
+    return new Response(PNG, { headers: { "content-type": "image/png" } });
+  };
+  const c = iconCache(icons, upstream);
+  const icon = "https://assets.playnccdn.com/static-aion2-gamedata/resources/Icon_Item_Sword_01.png";
+  for (let i = 0; i < 3; i++) {
+    const res = await c.handle(new Request(icon));
+    assert.equal(res.headers.get("content-type"), "image/png");
+    assert.deepEqual(Buffer.from(await res.arrayBuffer()), PNG);
+  }
+  assert.equal(calls, 1, "fetched once");
+  assert.equal(fs.readdirSync(icons).length, 1);
+  assert.equal(fs.readdirSync(icons).filter((f) => f.endsWith(".tmp")).length, 0);
+  // the next start: still on disk, nothing fetched
+  calls = 0;
+  await iconCache(icons, upstream).handle(new Request(icon));
+  assert.equal(calls, 0);
+  // not kept: errors, other hosts, portraits, anything not an image, non-GET
+  for (const url of [icon.replace("Sword", "missing"), "https://profileimg.plaync.com/game_profile_images/aion2global/x.png",
+    "https://api.github.com/repos/x/releases/latest", "https://assets.playnccdn.com/static-aion2-gamedata/data.json"]) {
+    await c.handle(new Request(url));
+  }
+  await c.handle(new Request(icon.replace("Sword", "Axe"), { method: "POST", body: "x" }));
+  assert.equal(fs.readdirSync(icons).length, 1, "only good game-data images are kept");
+});
+
+test("icons are kept shrunk; a shrink that fails keeps the original", async () => {
+  const { iconCache } = require("../iconcache.js");
+  const up = async () => new Response(Buffer.from("a big icon"), { headers: { "content-type": "image/png" } });
+  const small = iconCache(path.join(dir, "s"), up, () => Buffer.from("small"));
+  const url = "https://assets.playnccdn.com/static-aion2-gamedata/resources/b.png";
+  assert.equal(Buffer.from(await (await small.handle(new Request(url))).arrayBuffer()).toString(), "small");
+  assert.equal(fs.readFileSync(path.join(dir, "s", fs.readdirSync(path.join(dir, "s"))[0]), "utf8"), "small");
+  const broken = iconCache(path.join(dir, "b"), up, () => { throw new Error("not an image"); });
+  assert.equal(Buffer.from(await (await broken.handle(new Request(url))).arrayBuffer()).toString(), "a big icon");
+});
+
+test("a cache folder that can't be written still shows the icon", async () => {
+  const { iconCache } = require("../iconcache.js");
+  const blocked = path.join(dir, "blocked");
+  fs.writeFileSync(blocked, "a file where the folder should be");
+  const c = iconCache(blocked, async () => new Response(Buffer.from("img"), { headers: { "content-type": "image/png" } }));
+  const res = await c.handle(new Request("https://assets.playnccdn.com/static-aion2-gamedata/resources/a.png"));
+  assert.equal(res.status, 200);
+  assert.equal(Buffer.from(await res.arrayBuffer()).toString(), "img");
 });

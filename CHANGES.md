@@ -2,6 +2,10 @@
 
 Each release's notes come from its section here (shown in Settings → Updates). Keep each line short.
 
+## 2.12.12
+- Changed: the Daevanion board's tiles come with the app instead of NCSOFT's website, so a change to their site can't break the board
+- Changed (Windows): item and skill icons are kept in the cache folder next to the app once they've been seen, so they load instantly, offline too
+
 ## 2.12.11
 - Changed: on the Daevanion board, the mouse wheel only zooms over the board itself; beside it, it scrolls the page
 - Added: an X on the right of the open Search Nodes box clears the search and folds it
