@@ -2,6 +2,11 @@
 
 Each release's notes come from its section here (shown in Settings → Updates). Keep each line short.
 
+## 2.12.11
+- Changed: on the Daevanion board, the mouse wheel only zooms over the board itself; beside it, it scrolls the page
+- Added: an X on the right of the open Search Nodes box clears the search and folds it
+- Fixed: the zoom + and − icons sat slightly off centre
+
 ## 2.12.10
 - Added: zoom on the Daevanion board: + / − buttons and a slider on its right edge, the mouse wheel zooms around the pointer, and you drag to move around when zoomed in. The zoom stays while you switch boards
 - Changed: the board sits on its own lit panel, and Search Nodes folds into a spyglass in the panel's corner (Escape clears and folds it)

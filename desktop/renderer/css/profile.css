@@ -141,16 +141,19 @@
 .bview.panning .node { pointer-events: none; }
 /* zoom: + / slider / − on the right edge */
 .bzoom { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 3; }
-.bzoom .iconbtn { width: 26px; height: 26px; border-radius: 50%; background: rgba(10, 14, 20, 0.75); border: 1px solid rgba(150, 175, 215, 0.18); }
+.bzoom .iconbtn { width: 26px; height: 26px; padding: 0; border-radius: 50%; background: rgba(10, 14, 20, 0.75); border: 1px solid rgba(150, 175, 215, 0.18); }
+.bzoom .iconbtn svg { width: 14px; height: 14px; }
 .bzslider { writing-mode: vertical-lr; direction: rtl; width: 18px; height: 110px; margin: 0; accent-color: var(--gold-2); cursor: pointer; }
 /* Search Nodes: a spyglass in the corner that opens into a box */
 .bfind { position: absolute; left: 7px; top: 7px; z-index: 3; display: flex; align-items: center; height: 28px; border-radius: 999px;
   background: rgba(10, 14, 20, 0.85); border: 1px solid rgba(150, 175, 215, 0.18); }
-.bfind .bspy { width: 26px; height: 26px; border-radius: 50%; }
+.bfind .bspy { width: 26px; height: 26px; padding: 0; border-radius: 50%; }
 .bfind .bspy svg { width: 14px; height: 14px; }
 .bfind input { width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text); font-size: 12.5px; transition: width 0.15s ease; }
 .bfind.open input { width: 150px; padding-right: 6px; }
-.bfind:not(.open) .bhits { display: none; }
+.bfind:not(.open) .bhits, .bfind:not(.open) .bclear { display: none; }
+.bfind .bclear { width: 24px; height: 24px; padding: 0; margin-right: 2px; border-radius: 50%; }
+.bfind .bclear svg { width: 12px; height: 12px; }
 .board { position: relative; margin: 0 auto; }
 .node {
   --g: #8d8a7c; position: absolute; border-radius: 4px; cursor: default;

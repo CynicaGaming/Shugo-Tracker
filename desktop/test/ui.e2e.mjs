@@ -127,6 +127,12 @@ test("Daevanion: Search Nodes lights up the matching nodes and counts them", asy
   await page.fill(".bfind input", word);
   await page.press(".bfind input", "Escape");
   assert.ok(!(await page.locator(".bfind.open").count()) && !(await page.locator(".node.hit").count()), "Escape clears and folds it");
+  assert.ok(!(await page.locator(".bfind .bclear").isVisible()), "no X while folded");
+  await page.click(".bfind .bspy");
+  await page.fill(".bfind input", word);
+  await page.click(".bfind .bclear");
+  assert.ok(!(await page.locator(".bfind.open").count()) && !(await page.locator(".node.hit").count()), "the X clears and folds it");
+  assert.equal(await page.inputValue(".bfind input"), "");
 });
 
 test("Daevanion: zoom with + / −, the slider and the mouse wheel; drag pans", async () => {
@@ -134,6 +140,16 @@ test("Daevanion: zoom with + / −, the slider and the mouse wheel; drag pans", 
   const size = () => page.locator(".board").evaluate((e) => e.offsetWidth);
   const zoom = () => page.locator(".bzslider").evaluate((e) => +e.value);
   const fit = await size();
+  const offCentre = await page.evaluate(() => [...document.querySelectorAll(".bzoom .iconbtn, .bfind .bspy")].map((b) => {
+    const r = b.getBoundingClientRect(), i = b.querySelector("svg").getBoundingClientRect();
+    return Math.max(Math.abs(i.x + i.width / 2 - (r.x + r.width / 2)), Math.abs(i.y + i.height / 2 - (r.y + r.height / 2)));
+  }));
+  assert.ok(offCentre.every((d) => d < 0.6), `icons centred in their round buttons: ${offCentre}`);
+  const panel = await page.locator(".bpanel").boundingBox(), grid = await page.locator(".board").boundingBox();
+  await page.mouse.move(panel.x + 22, grid.y + grid.height / 2);              // the panel's empty edge, beside the grid
+  await page.mouse.wheel(0, -200);
+  await page.waitForTimeout(100);
+  assert.equal(await zoom(), 1, "the wheel beside the board leaves the zoom alone (it scrolls the page)");
   await page.click(".bzoom .iconbtn[title='Zoom In']");
   assert.ok(await size() > fit * 1.2 && await zoom() > 1.2, "+ zooms in");
   await page.locator(".bzslider").evaluate((e) => { e.value = 3; e.dispatchEvent(new Event("input", { bubbles: true })); });

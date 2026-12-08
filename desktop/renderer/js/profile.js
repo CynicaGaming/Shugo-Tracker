@@ -421,7 +421,8 @@ export class ProfileView {
         onBlur: () => { if (!this.boardQuery) fold(false); } });
       const finder = h("div.bfind", {},
         h("button.iconbtn.bspy", { title: "Search Nodes", html: ICONS.search, onClick: () => { const open = !finder.classList.contains("open"); fold(open); if (open) input.focus(); } }),
-        input, count);
+        input, count,
+        h("button.iconbtn.bclear", { title: "Clear Search", html: ICONS.close, onClick: () => { this.boardQuery = ""; input.value = ""; find(); fold(false); } }));
       const fold = (open) => finder.classList.toggle("open", open);
       const find = () => { const n = board.find(this.boardQuery || ""); count.textContent = this.boardQuery ? `${n} ${n === 1 ? "Node" : "Nodes"}` : ""; };
       board.append(finder);
@@ -673,6 +674,9 @@ function boardEl(d, skillHover, look = {}) {
   view.addEventListener("wheel", (e) => {
     const out = e.deltaY > 0;
     if (out ? state.zoom <= ZMIN : state.zoom >= ZMAX) return;   // nothing left to zoom: the page scrolls as usual
+    // only over the board's own grid: the panel's empty sides and edges leave the wheel to the page
+    const b = el.getBoundingClientRect();
+    if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) return;
     e.preventDefault();
     const r = view.getBoundingClientRect();
     zoomTo(state.zoom * (out ? 1 / 1.15 : 1.15), e.clientX - r.left, e.clientY - r.top);
