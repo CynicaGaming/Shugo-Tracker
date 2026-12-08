@@ -181,6 +181,33 @@ test("Daevanion: zoom with + / −, the slider and the mouse wheel; drag pans", 
   assert.equal(await zoom(), 1, "− stops at the whole board");
 });
 
+test("Daevanion on a touch screen: pinch zooms, one finger on the whole board scrolls the page", async () => {
+  await openBoard();
+  const zoom = () => page.locator(".bzslider").evaluate((e) => +e.value);
+  // simulated fingers: pointer events with pointerType "touch", as Android's WebView sends them
+  const touch = (type, id, x, y) => page.locator(".bview").evaluate((v, [type, id, x, y]) => {
+    const r = v.getBoundingClientRect();
+    v.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: "touch", isPrimary: id === 1, button: type === "pointermove" ? -1 : 0,
+      clientX: r.left + x, clientY: r.top + y, bubbles: true }));
+  }, [type, id, x, y]);
+  await touch("pointerdown", 1, 100, 120);
+  await touch("pointerdown", 2, 140, 120);
+  for (let i = 1; i <= 5; i++) { await touch("pointermove", 1, 100 - i * 4, 120); await touch("pointermove", 2, 140 + i * 4, 120); }
+  await touch("pointerup", 1, 80, 120);
+  await touch("pointerup", 2, 160, 120);
+  const z = await zoom();
+  assert.ok(Math.abs(z - 2) < 0.06, `fingers 40 px apart spread to 80: twice the zoom, got ${z}`);
+  for (let i = 0; i < 6; i++) await page.click(".bzoom .iconbtn[title='Zoom Out']");
+  assert.equal(await zoom(), 1);
+  const before = await page.locator(".pbody").evaluate((e) => e.scrollTop);
+  await touch("pointerdown", 1, 150, 200);
+  for (let i = 1; i <= 5; i++) await touch("pointermove", 1, 150, 200 - i * 20);
+  await touch("pointerup", 1, 150, 100);
+  const after = await page.locator(".pbody").evaluate((e) => e.scrollTop);
+  assert.ok(after > before, `one finger swiping up scrolls the page: ${before} → ${after}`);
+  assert.equal(await zoom(), 1, "and leaves the zoom alone");
+});
+
 test("favorites: the star adds and removes, the favorites list shows it", async () => {
   await page.fill(".searchbox input", "Luna");
   await page.keyboard.press("Enter");

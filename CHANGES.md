@@ -2,6 +2,10 @@
 
 Each release's notes come from its section here (shown in Settings → Updates). Keep each line short.
 
+## 2.12.13
+- Added (Android): pinch to zoom the Daevanion board
+- Fixed (Android): swiping on the Daevanion board now scrolls the page when it isn't zoomed in
+
 ## 2.12.12
 - Changed: the Daevanion board's tiles come with the app instead of NCSOFT's website, so a change to their site can't break the board
 - Changed: item and skill icons are kept once they've been seen (on Windows, in the cache folder next to the app), so they load instantly, offline too

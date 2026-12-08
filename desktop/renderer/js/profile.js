@@ -682,19 +682,44 @@ function boardEl(d, skillHover, look = {}) {
     const r = view.getBoundingClientRect();
     zoomTo(state.zoom * (out ? 1 / 1.15 : 1.15), e.clientX - r.left, e.clientY - r.top);
   }, { passive: false });
-  let drag = null;
+  // Drag pans a zoomed board. Touch: two fingers pinch-zoom around their midpoint, and one finger on an unzoomed
+  // board scrolls the page (the view takes all touches, touch-action: none, so the page can't on its own).
+  let drag = null, pinch = null;
+  const touches = new Map();
+  const spread = () => { const [a, b] = [...touches.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
   view.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0 || state.zoom <= ZMIN) return;
-    drag = { x: e.clientX, y: e.clientY, l: view.scrollLeft, t: view.scrollTop, moved: false, id: e.pointerId };
+    const touch = e.pointerType === "touch";
+    if (touch) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 2) { pinch = { d: spread().d, z: state.zoom }; drag = null; hideTip(); return; }
+    if (e.button !== 0 || (state.zoom <= ZMIN && !touch)) return;
+    const page = wrap.closest(".pbody");
+    drag = { x: e.clientX, y: e.clientY, l: view.scrollLeft, t: view.scrollTop, moved: false, id: e.pointerId,
+      page: state.zoom <= ZMIN ? page : null, top: page?.scrollTop ?? 0 };
   });
   view.addEventListener("pointermove", (e) => {
+    if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && touches.size >= 2) {
+      const s = spread(), r = view.getBoundingClientRect();
+      zoomTo(pinch.z * s.d / pinch.d, s.x - r.left, s.y - r.top);
+      return;
+    }
     if (!drag) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.moved && Math.hypot(dx, dy) < 4) return;
-    if (!drag.moved) { drag.moved = true; view.setPointerCapture(drag.id); view.classList.add("panning"); hideTip(); }
-    view.scrollLeft = drag.l - dx; view.scrollTop = drag.t - dy;
+    if (!drag.moved) {
+      drag.moved = true;
+      try { view.setPointerCapture(drag.id); } catch { /* already gone */ }
+      view.classList.add("panning"); hideTip();
+    }
+    if (drag.page) drag.page.scrollTop = drag.top - dy;
+    else { view.scrollLeft = drag.l - dx; view.scrollTop = drag.t - dy; }
   });
-  const endDrag = () => { if (drag?.moved) view.classList.remove("panning"); drag = null; };
+  const endDrag = (e) => {
+    touches.delete(e.pointerId);
+    if (touches.size < 2) pinch = null;
+    if (drag?.moved) view.classList.remove("panning");
+    drag = null;
+  };
   view.addEventListener("pointerup", endDrag);
   view.addEventListener("pointercancel", endDrag);
   const nodes = [];
