@@ -408,7 +408,8 @@ export class ProfileView {
     const draw = (d) => {
       clear(area);
       if (!d) { area.append(h("div.empty", {}, "Couldn't load this board")); return; }
-      const board = boardEl(d, (el, n) => this.skillHover(el, () => this.skillNamed(n.effects[0] || n.name)));
+      const skillOf = (n) => this.skillNamed(n.effects[0] || n.name);
+      const board = boardEl(d, (el, n) => this.skillHover(el, () => skillOf(n)), { cls: p.class_name || this.c.class_name, skillIcon: (n) => skillOf(n)?.icon });
       // Search: matching nodes glow and blink; the query stays while you switch boards.
       const count = h("span.bhits");
       const find = () => { const n = board.find(this.boardQuery || ""); count.textContent = this.boardQuery ? `${n} ${n === 1 ? "Node" : "Nodes"}` : ""; };
@@ -604,8 +605,15 @@ function skillTip(s, info) {
 
 // node colours as the game's board draws them (Unique corners are orange there, not item gold)
 const NODE_COLORS = { Common: "#a39d84", Rare: GRADE_COLORS.Rare, Legend: GRADE_COLORS.Legend, Unique: "#e8792b" };
+// The game's own node tiles, as NCSOFT's character page shows them: one per grade, closed and opened, and a
+// start tile per class (named as the game names classes inside).
+const TILE = "https://assets.playnccdn.com/static-aion2/characters/img/daevanion/board_icon_";
+const START_TILE = { Gladiator: "gladiator", Templar: "templar", Ranger: "ranger", Assassin: "assassin", Spiritmaster: "elementalist",
+  Sorcerer: "sorcerer", Cleric: "cleric", Chanter: "chanter", Brawler: "fighter" };
+const tileOf = (n, cls) => n.kind === "Start" ? (START_TILE[cls] ? `${TILE}start_${START_TILE[cls]}.png` : null)
+  : NODE_COLORS[n.grade] ? `${TILE}${n.grade.toLowerCase()}${n.opened ? "_open" : ""}.png` : null;
 
-function boardEl(d, skillHover) {
+function boardEl(d, skillHover, look = {}) {
   const rows = d.nodes.map((n) => n.row), cols = d.nodes.map((n) => n.col);
   const r0 = Math.min(...rows), c0 = Math.min(...cols), nr = Math.max(...rows) - r0 + 1, nc = Math.max(...cols) - c0 + 1;
   const wrap = h("div", { style: { width: "100%" } });
@@ -632,6 +640,10 @@ function boardEl(d, skillHover) {
     const g = n.grade.toLowerCase();
     const node = h("div.node", { class: [n.kind === "Start" ? "start" : n.kind === "SkillLevel" ? "skill" : "", n.opened ? "open" : "closed", `g-${g}`].join(" "),
       style: { "--g": NODE_COLORS[n.grade] || "#8d8a7c" } });
+    const tile = tileOf(n, look.cls);
+    if (tile) { node.classList.add("tiled"); node.style.setProperty("--tile", `url("${tile}")`); }
+    const sicon = n.kind === "SkillLevel" && look.skillIcon?.(n);        // skill nodes show the skill, like the game
+    if (sicon) node.append(h("img.sicon", { src: sicon, alt: "", draggable: "false" }));
     if (n.kind === "SkillLevel" && skillHover) skillHover(node, n);      // the skill itself, at this character's level
     else {
       node.addEventListener("mouseenter", (e) => showTip(smallTip(n.name || n.kind, n.effects), e.clientX, e.clientY));

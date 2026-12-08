@@ -2,6 +2,9 @@
 
 Each release's notes come from its section here (shown in Settings → Updates). Keep each line short.
 
+## 2.12.9
+- Changed: the Daevanion board now uses the game's own images: each node shows its grade's tile, closed or opened, the centre shows your class's start tile, and skill nodes show the skill's icon (dimmed until opened)
+
 ## 2.12.8
 - Added: Search Nodes on the Daevanion board: type a skill or stat and every matching node glows and blinks, with a count beside the box. The search stays while you switch boards
 

@@ -104,6 +104,7 @@ test("Daevanion: Search Nodes lights up the matching nodes and counts them", asy
   await page.click(".ptabs .tab:has-text('Daevanion')");
   await page.waitForSelector(".board .node", { timeout: 10000 });
   const all = await page.locator(".board .node").count();
+  assert.equal(await page.locator(".board .node.tiled").count(), all, "every node uses the game's tile");
   await page.fill(".bsearch input", "zzz-nothing");
   assert.equal(await page.locator(".node.hit").count(), 0);
   assert.equal(await page.innerText(".bhits"), "0 Nodes");

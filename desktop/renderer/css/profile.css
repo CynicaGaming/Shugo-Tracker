@@ -153,6 +153,11 @@
   box-shadow: inset 0 0 0 2px var(--gold); }
 .node.start::after { inset: 30%; border-radius: 50%; background: radial-gradient(circle, #f2d488, #b98a2c); opacity: 1; box-shadow: none; }
 .node:hover { outline: 1px solid var(--cyan); outline-offset: 1px; }
+/* The game's tiles (profile.js tileOf); the drawn look above stays for anything without one */
+.node.tiled, .node.tiled.open, .node.tiled.closed, .node.tiled.start { background: var(--tile) center / 100% 100% no-repeat, #15181d; box-shadow: none; border-radius: 3px; }
+.node.tiled::after { display: none; }
+.node .sicon { position: absolute; inset: 13%; width: 74%; height: 74%; border-radius: 3px; object-fit: cover; pointer-events: none; }
+.node.closed .sicon { filter: grayscale(0.65) brightness(0.45); }
 /* Search Nodes: matches glow and blink */
 .bsearchrow { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
 .bsearch { flex: 1; min-width: 0; height: 26px; margin: 0; padding: 0 9px; border-radius: 999px; }
