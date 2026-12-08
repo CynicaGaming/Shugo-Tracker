@@ -80,6 +80,8 @@ framed("show-columns-menu.png", "columns.png", crop=(0, 0, 560, 470))
 framed("show-profile-gear-tip.png", "gear.png")
 framed("show-profile-skills-tip.png", "skills.png")
 framed("show-profile-daevanion.png", "daevanion.png")
+framed("show-pvp.png", "pvp.png")
+framed("show-status.png", "status.png")
 
 # download buttons (self-hosted, so they never depend on a badge service)
 def button(label, glyph, out, fill=GOLD, ink=(26, 19, 6), edge=None):
