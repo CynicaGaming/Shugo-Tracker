@@ -294,6 +294,9 @@ const searchInput = h("input", { placeholder: "Search a character name", spellch
   },
   onKeydown: (e) => { if (e.key === "Enter" && !S.favOnly) runSearch(searchInput.value.trim(), true); } });
 
+// Kept in the page across redraws while it's shown: taking it out, even for a moment, closes a phone's keyboard.
+const searchBox = h("div.searchbox", {}, icon("search"), searchInput);
+
 /** The star in the search box: only your favorites (what's typed narrows them by name). */
 function favButton() {
   return h("button.iconbtn.favonly", { class: S.favOnly ? "on" : "", html: S.favOnly ? ICONS.starFill : ICONS.star, title: "",
@@ -1025,8 +1028,9 @@ function render() {
     return;
   }
   paintTitlebar();
-  clear(view);
-  if (LIST_POP && popPanel) view.append(popSettings());
+  for (const c of [...view.children]) if (c !== searchBox) c.remove();      // (the search box stays: see searchBox)
+  if (LIST_POP && popPanel) view.insertBefore(popSettings(), view.firstChild);
+  let searching = false;
   if (S.screen === "profile" && profile) view.append(profile.el);
   else if (S.screen === "settings" && settings) view.append(settings.el);
   else if (S.screen === "about" && about) view.append(about.el);
@@ -1041,7 +1045,12 @@ function render() {
     statusView.paint();
     view.append(statusView.el);
   } else {
-    if (S.mode === "search" || S.mode === "favorites") view.append(h("div.searchbox", {}, icon("search"), searchInput, MOBILE && !S.favorites.length ? null : favButton()));
+    if (S.mode === "search" || S.mode === "favorites") {
+      searching = true;
+      searchBox.querySelector(".favonly")?.remove();
+      if (!MOBILE || S.favorites.length) searchBox.append(favButton());
+      if (searchBox.parentNode !== view) view.append(searchBox);
+    }
     if ((S.mode === "nearby" || S.mode === "recent") && S.nearby.enabled) {
       const seg = (mode, label, n) => h("button", { class: S.mode === mode ? "on" : "", onClick: () => setMode(mode),
         onContextmenu: (e) => { e.preventDefault(); tabMenu([mode], e.clientX, e.clientY); } }, label, h("span.count", { "data-sub": mode }, n));
@@ -1054,6 +1063,7 @@ function render() {
     list.render();
     if ((S.mode === "search" || S.mode === "favorites") && !MOBILE) setTimeout(() => searchInput.focus(), 0);   // (a phone would pop its keyboard)
   }
+  if (!searching) searchBox.remove();
   paintFooter();
 }
 app.render = render;

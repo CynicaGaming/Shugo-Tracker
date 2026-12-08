@@ -2,6 +2,9 @@
 
 Each release's notes come from its section here (shown in Settings → Updates). Keep each line short.
 
+## 2.12.14
+- Fixed (Android): the keyboard no longer closes after every letter while you type a search
+
 ## 2.12.13
 - Added (Android): pinch to zoom the Daevanion board
 - Fixed (Android): swiping on the Daevanion board now scrolls the page when it isn't zoomed in

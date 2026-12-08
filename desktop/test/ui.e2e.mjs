@@ -208,6 +208,25 @@ test("Daevanion on a touch screen: pinch zooms, one finger on the whole board sc
   assert.equal(await zoom(), 1, "and leaves the zoom alone");
 });
 
+test("typing a search never takes the search box out of the page (a phone would close its keyboard)", async () => {
+  await page.fill(".searchbox input", "");
+  await page.evaluate(() => {
+    const box = document.querySelector(".searchbox");
+    window.__boxOut = 0;
+    window.__boxWatch = new MutationObserver((ms) => { for (const m of ms) if ([...m.removedNodes].includes(box)) window.__boxOut++; });
+    window.__boxWatch.observe(box.parentNode, { childList: true });
+  });
+  await page.click(".searchbox input");
+  await page.keyboard.type("Luna", { delay: 120 });
+  await page.waitForSelector(".row:not(.skeleton)", { timeout: 15000 });
+  await page.keyboard.type("r", { delay: 120 });
+  await page.waitForTimeout(800);                                            // the search for "Lunar" runs and redraws
+  const [out, typing] = await page.evaluate(() => { window.__boxWatch.disconnect(); return [window.__boxOut, document.activeElement?.closest(".searchbox") != null]; });
+  assert.equal(out, 0, "the search box left the page during a search");
+  assert.ok(typing, "the cursor is still in the search box");
+  await page.fill(".searchbox input", "");
+});
+
 test("favorites: the star adds and removes, the favorites list shows it", async () => {
   await page.fill(".searchbox input", "Luna");
   await page.keyboard.press("Enter");
