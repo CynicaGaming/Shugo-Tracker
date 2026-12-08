@@ -1,6 +1,7 @@
 // A character's profile, laid out like the game's windows. The whole profile (info, gear, every item's details)
 // is loaded before it's shown, so tabs and tooltips never wait.
 import { MOBILE, call, on, track, trackTime } from "./bridge.js";
+import { openLink } from "./about.js";
 import { CLASS_COLORS, GRADE_COLORS, ICONS, REGION_NAMES, clear, fmtDelta, fmtInt, gradeColor, h, num, statDeltas } from "./dom.js";
 import { closeMenus } from "./menu.js";
 
@@ -253,16 +254,17 @@ export class ProfileView {
     const col = (title, slots) => {
       const c = h("div", {}, h("div.bar", {}, title));
       for (const s of slots) {
-        const it = p.gear[s];
+        const it = s === "Wings" ? p.wing : p.gear[s];
         const row = h("div.slot", {}, this.tile(it),
           h("div.txt", {}, it ? h("div.n", { style: { color: gradeColor(it.grade) } }, it.name) : h("div.n", { style: { color: "var(--faint)" } }, slotName(s)),
             it ? h("div.s", {}, `${slotName(s)} · ${it.grade}`) : null));
         if (it?.slot_pos) this.itemHover(row, it);
+        else if (s === "Wings" && it) this.wingHover(row, it, p.wing_stats);
         c.append(row);
       }
       return c;
     };
-    out.append(h("div.gear", {}, col("Equipment", GEAR_MAIN), col("Accessories", GEAR_ACC)));
+    out.append(h("div.gear", {}, col("Equipment", [...GEAR_MAIN, "Wings"]), col("Accessories", GEAR_ACC)));
     const arcana = GEAR_ARCANA.map((s) => p.gear[s]).filter(Boolean);
     if (arcana.length) {
       const row = h("div.arcana");
@@ -462,8 +464,7 @@ export class ProfileView {
     const item = (it, label) => h("div.slot", {}, this.tile(it),
       h("div.txt", {}, h("div.n", { style: { color: gradeColor(it.grade) } }, it.name),
         h("div.s", {}, [label, it.grade, it.level ? `Lv ${it.level}` : ""].filter(Boolean).join(" · "))));
-    const wings = [[p.wing, "Wings"], [p.wing_skin, "Wing Appearance"]].filter(([it]) => it);
-    if (wings.length) out.append(h("div.bar", {}, "Wings"), h("div.cgrid", {}, wings.map(([it, l]) => item(it, l))));
+    if (p.wing_skin) out.append(h("div.bar", {}, "Wing Appearance"), h("div.cgrid", {}, item(p.wing_skin, "Wing Appearance")));   // (the wings themselves: Gear)
     if (p.pet) out.append(h("div.bar", {}, "Pet"), h("div.cgrid", {}, item(p.pet, "Pet")));
     if (p.skins?.length) out.append(h("div.bar", {}, "Closet", h("span.extra", {}, `${p.skins.length} items`)),
       h("div.cgrid", {}, p.skins.map((it) => item(it, slotName(it.slot)))));
@@ -484,6 +485,15 @@ export class ProfileView {
     el.addEventListener("mouseenter", show);
     el.addEventListener("click", show);                  // (a click shows it too, e.g. after the tip was dismissed)
     el.addEventListener("mouseleave", () => { el._hover = false; hideTip(); });
+  }
+
+  /** Wings: no item detail from NCSOFT, so the tooltip shows the bundled stats (wingdata.py). Tap on a phone. */
+  wingHover(el, it, ws) {
+    const show = (e) => showTip(wingTip(it, ws), e.clientX, e.clientY);
+    el.addEventListener("mouseenter", show);
+    // a click opens their MetaBot.GG page (the credit their terms ask for, like the skills); a phone's tap shows the tip
+    el.addEventListener("click", (e) => { if (!MOBILE && ws?.url) openLink(ws.url); else show(e); });
+    el.addEventListener("mouseleave", () => hideTip());
   }
 
   /** The character's skill called `name` ("Skill Level Up - Annihilate", "Annihilate +1" and "Annihilate" all work). */
@@ -518,6 +528,19 @@ export class ProfileView {
 
 const GRADE_HEAD = { Common: "#34373e", Rare: "#1e3d27", Legend: "#1b3350", Unique: "#4a3a16", Epic: "#4a2814", Special: "#163f3c", Mythic: "#4a1a2c" };
 
+
+/** The wings' tooltip: the item card's head, then what they give worn and owned (from MetaBot.GG). */
+function wingTip(it, ws) {
+  const t = itemTip(it, {});
+  const body = t.querySelector(".body");
+  if (!ws) { body.append(h("div.faint", { style: { padding: "8px 0", textAlign: "center" } }, "No stats: these wings are for looks")); return t; }
+  const label = (text) => h("div", { style: { color: "var(--dim)", fontSize: "11px", margin: "2px 0" } }, text.toUpperCase());
+  const rows = (list) => list.map(([n, v]) => h("div.r", {}, h("span", {}, n), h("span.v", {}, v)));
+  body.append(label("When Equipped"), ...rows(ws.equip));
+  if (ws.owned.length) body.append(h("div.hr"), label(`Owned Effect · +${ws.level}`), ...rows(ws.owned));
+  body.append(h("div.hr"), h("div.faint", { style: { fontSize: "11px" } }, "Wing stats from MetaBot.GG"));
+  return t;
+}
 
 function itemTip(it, det, { heading, deltas, hint } = {}) {
   const col = gradeColor(it.grade), hb = GRADE_HEAD[it.grade] || "#2a2d34";

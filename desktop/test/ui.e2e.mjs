@@ -227,6 +227,24 @@ test("typing a search never takes the search box out of the page (a phone would 
   await page.fill(".searchbox input", "");
 });
 
+test("phone width: server and region under each name; no Area column anywhere", async () => {
+  await page.fill(".searchbox input", "Luna");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".row:not(.skeleton)", { timeout: 15000 });
+  const wide = await page.evaluate(() => [document.querySelectorAll(".row .name .sub").length, [...document.querySelectorAll(".thead *")].some((e) => e.textContent.trim() === "Server")]);
+  assert.deepEqual(wide, [0, true], "with a Server column, nothing under the names");
+  await page.setViewportSize({ width: 400, height: 760 });
+  await page.waitForTimeout(400);
+  const subs = await page.locator(".row:not(.skeleton) .name .sub").allInnerTexts();
+  assert.ok(subs.length > 3 && subs.every((t) => / · (NA East|NA West|Europe|Latin America|Asia)$/.test(t)), JSON.stringify(subs.slice(0, 3)));
+  await page.setViewportSize({ width: 600, height: 760 });
+  await page.waitForTimeout(300);
+  await page.click(".thead", { button: "right" });
+  const items = await page.locator(".menu .item").allInnerTexts();
+  assert.ok(items.length > 4 && !items.some((t) => /Area/.test(t)), `column menu: ${items}`);
+  await page.keyboard.press("Escape");
+});
+
 test("favorites: the star adds and removes, the favorites list shows it", async () => {
   await page.fill(".searchbox input", "Luna");
   await page.keyboard.press("Enter");
@@ -316,6 +334,31 @@ test("Server Status: servers, filters, a bell, and a post opens", async () => {
   await page.waitForSelector(".st-reader h1", { timeout: 5000 });
   await backToList();
   await page.click(".tabs .tab:has-text('Search')");
+});
+
+test("your menu opens under your button, on a phone-width window too; Switch Character opens beside it", async () => {
+  await page.fill(".searchbox input", "Luna");                               // two characters of your own: Switch Character
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".row:not(.skeleton)", { timeout: 15000 });
+  for (const i of [0, 1]) {
+    await page.click(`.row:not(.skeleton) >> nth=${i}`, { button: "right" });
+    await page.hover(".menu .item:has-text('Set as My Character')");
+    await page.click(`.menu >> nth=1 >> .item >> nth=${i}`);
+  }
+  await page.waitForFunction(() => window.__app.S.my.slots.filter(Boolean).length === 2);
+  for (const width of [600, 400]) {                                          // (400: about a phone's width)
+    await page.setViewportSize({ width, height: 760 });
+    await page.waitForTimeout(200);
+    await page.click(".mebtn");
+    const [btn, menu] = [await page.locator(".mebtn").boundingBox(), await page.locator(".menu").first().boundingBox()];
+    assert.ok(Math.abs(menu.x + menu.width - (btn.x + btn.width)) < 6, `at ${width} px the menu's right edge meets the button's: ${JSON.stringify({ btn, menu })}`);
+    assert.ok(menu.y >= btn.y + btn.height - 2, "below the button");
+    await page.hover(".menu .item:has-text('Switch Character')");
+    const sub = await page.locator(".menu").nth(1).boundingBox();
+    assert.ok(sub && sub.x >= 0 && sub.x + sub.width <= width, `the submenu fits on screen: ${JSON.stringify(sub)}`);
+    await page.keyboard.press("Escape");
+  }
+  await page.setViewportSize({ width: 600, height: 760 });
 });
 
 test("Settings: a change is saved by the core and survives a reload", async () => {

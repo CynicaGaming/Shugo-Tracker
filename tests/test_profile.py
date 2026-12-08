@@ -50,6 +50,30 @@ class ParseProfileTests(unittest.TestCase):
         self.assertEqual([s.name for s in p.skins], ["Frozen Time (Longsword)", "Dawn Frost (Cloak)"])
         self.assertEqual((p.wing.name, p.wing_skin.name), ("Forest Spirit Wings", "Ultimate Daeva Wings"))
         self.assertEqual((p.pet.name, p.pet.level), ("Crasaur", 3))
+        # NCSOFT only names wings: their stats come from the bundled data (wingdata.py), at their level
+        ws = p.wing_stats
+        self.assertEqual((ws["name"], ws["level"]), ("Forest Spirit Wings", 0))
+        self.assertTrue(ws["equip"] and ws["owned"] and ws["url"].startswith("https://metabot.gg/"))
+
+    def test_wing_stats_by_level(self):
+        from shugotracker import wingdata
+        talisra = wingdata.stats(30101100, 7)
+        self.assertEqual(talisra["equip"][0], ["Attack Bonus", "+60"])
+        self.assertEqual((talisra["level"], talisra["owned"][0]), (7, ("Flight Power", "+270")))
+        self.assertEqual(wingdata.stats(30101100, 99)["level"], 10)             # past the top: the top
+        self.assertIsNone(wingdata.stats(1))                                     # unknown (or cosmetic) wings
+
+    def test_wing_page_parser(self):
+        import os
+        import sys
+        sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
+        from fetch_wings import parse_wing_page
+        with open(os.path.join(os.path.dirname(__file__), "fixtures", "metabot_wing_talisra.html"), encoding="utf-8") as f:
+            wid, w = parse_wing_page(f.read(), "https://metabot.gg/en/aion-2/wings/talisra-wings")
+        self.assertEqual((wid, w["name"]), ("30101100", "Talisra Wings"))
+        self.assertEqual(w["equip"], [["Attack Bonus", "+60"], ["Accuracy Bonus", "+35"], ["Cooldown Reduction", "+4%"], ["Defense Bonus", "+400"]])
+        self.assertEqual(w["owned"]["stats"], ["Flight Power", "Defense Bonus", "Attack Bonus", "Accuracy Bonus"])
+        self.assertEqual((len(w["owned"]["levels"]), w["owned"]["levels"][10][0]), (11, "+300"))
 
     def test_skills(self):
         by = {s.name: s for s in self.p.skills}
@@ -302,6 +326,10 @@ class ItemDetailTests(unittest.TestCase):
         self.assertEqual(sword.main_stats, [("Attack", "442", "146"), ("Block", "200", "")])
         # the last roll came from a Philosopher's Stone ("added"): the tooltip paints it purple
         self.assertEqual(sword.sub_stats, [("Might", "30", False), ("Combat Speed", "11.2%", True)])
+        # the Philosopher's Stone line comes last, whatever order NCSOFT sends
+        mixed = parse_item_detail({"subStats": [{"name": "Accuracy", "value": "35", "added": True},
+                                                {"name": "Might", "value": "30"}, {"name": "HP", "value": "90"}]})
+        self.assertEqual([st[0] for st in mixed.sub_stats], ["Might", "HP", "Accuracy"])
         self.assertEqual([m[0] for m in sword.mana_stones], ["HP", "MP"])          # in slot order
         self.assertEqual((sword.main_min, sword.exceed_stats, sword.soul_bind), ({"Attack": "354"}, [("Attack", "24")], "98.8"))
         self.assertEqual((sword.mana_slots, sword.theo_slots, sword.theostones), (4, 1, []))

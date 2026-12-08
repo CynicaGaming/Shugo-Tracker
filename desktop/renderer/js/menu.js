@@ -75,7 +75,9 @@ function place(el, x, y, alignRight, besideOf, roomRight = 0) {
     else { x = p.right - r.width; y = Math.min(p.bottom + 2, H - r.height - 4); }   // no room either side (a phone): drop below its row
   } else {
     if (alignRight) x -= r.width;
-    if (r.width + roomRight <= W - 8) x = Math.min(x, W - 4 - r.width - roomRight);   // else its submenu opens to the left
+    // a right-click menu leaves room for its submenu on the right; one opened from a button stays under the button
+    // (its submenu opens to the left), else a narrow window (a phone) slides it away from what was tapped
+    if (!alignRight && r.width + roomRight <= W - 8) x = Math.min(x, W - 4 - r.width - roomRight);
     if (y + r.height > H - 4) y = Math.max(4, y - r.height);
   }
   el.style.left = `${Math.max(4, Math.min(x, W - r.width - 4))}px`;

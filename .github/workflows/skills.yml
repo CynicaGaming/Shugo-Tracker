@@ -1,5 +1,5 @@
-# Refreshes the bundled skill descriptions (shugotracker/data/skills.json.gz) from MetaBot.GG.
-# Run it from the Actions tab after a game patch; it commits only when the skills changed.
+# Refreshes the bundled skill descriptions and wing stats (shugotracker/data/skills.json.gz, wings.json.gz) from
+# MetaBot.GG. Run it from the Actions tab after a game patch; it commits only when something changed.
 name: Update skill data
 
 on:
@@ -34,14 +34,16 @@ jobs:
           classes = sorted({s["class"] for s in d.values()})
           print(f"::notice title=skills::{len(d)} skills, classes: {', '.join(classes)}")
           EOF
+      - name: Collect wing stats (about half a minute)
+        run: python tools/fetch_wings.py
       - name: Commit if changed
         run: |
-          if git diff --quiet -- shugotracker/data/skills.json.gz && git ls-files --error-unmatch shugotracker/data/skills.json.gz >/dev/null 2>&1; then
+          if git diff --quiet -- shugotracker/data && git ls-files --error-unmatch shugotracker/data/skills.json.gz shugotracker/data/wings.json.gz >/dev/null 2>&1; then
             echo "::notice title=skills::No changes"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add shugotracker/data/skills.json.gz
-          git commit -m "Update skill descriptions from MetaBot.GG"
+          git add shugotracker/data/skills.json.gz shugotracker/data/wings.json.gz
+          git commit -m "Update skill descriptions and wing stats from MetaBot.GG"
           git push

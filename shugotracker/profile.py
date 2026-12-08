@@ -91,6 +91,7 @@ class Profile:
     gear: dict[str, Item] = field(default_factory=dict)
     skins: list[Item] = field(default_factory=list)
     wing: Item | None = None
+    wing_stats: dict | None = None    # what the wings give (wingdata.py): NCSOFT only names them
     wing_skin: Item | None = None
     pet: Item | None = None
     skills: list[Skill] = field(default_factory=list)
@@ -168,6 +169,9 @@ def parse_profile(info: dict, equipment: dict | None) -> Profile:
         pw = equipment.get("petwing") or {}
         p.wing, p.wing_skin, p.pet = _item(pw.get("wing"), "Wings"), _item(pw.get("wingSkin"), "Wing skin"), \
             _item(pw.get("pet"), "Pet")
+        if p.wing:
+            from . import wingdata
+            p.wing_stats = wingdata.stats(p.wing.item_id, p.wing.enchant)
         if p.pet:
             p.pet.grade = p.pet.grade or "Common"
         for s in (equipment.get("skill") or {}).get("skillList") or []:
@@ -238,6 +242,7 @@ def parse_item_detail(d: dict) -> ItemDetail:
     det.costumes = [str(x) for x in d.get("costumes") or [] if x]
     det.sub_stats = [(st.get("name") or "", str(st.get("value") or ""), bool(st.get("added")))
                      for st in d.get("subStats") or []]
+    det.sub_stats.sort(key=lambda st: st[2])              # a Philosopher's Stone's line always last (stable otherwise)
     det.mana_stones = [(m.get("name") or "", str(m.get("value") or ""), m.get("grade") or "", m.get("icon") or "")
                        for m in sorted(d.get("magicStoneStat") or [], key=lambda m: m.get("slotPos") or 0)]
     theo = d.get("godStoneStat") or []

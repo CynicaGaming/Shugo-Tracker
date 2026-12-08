@@ -196,6 +196,10 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 }
 .row .badge img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
 .row .faction { flex: none; width: 6px; height: 6px; transform: rotate(45deg); border-radius: 1px; }
+.row .name .two { display: flex; flex-direction: column; justify-content: center; min-width: 0; line-height: 1.2; }
+.row .name .two .top { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.row .name .two .top > span:first-child, .row .name .two .sub { overflow: hidden; text-overflow: ellipsis; }
+.row .name .two .sub { font-size: 11px; font-weight: 400; color: var(--dim); }
 .row .dim { color: var(--dim); }
 .row .num { justify-content: flex-end; font-variant-numeric: tabular-nums; color: var(--text-2); }
 .row .cp { color: var(--gold); font-weight: 700; }
@@ -461,9 +465,6 @@ body.tipwin .tip { position: static !important; box-shadow: none; }
 .askcard { display: flex; flex-direction: column; gap: 10px; width: min(300px, 90vw); padding: 14px; border-radius: 8px;
   background: linear-gradient(180deg, #1b2333, #151b28); border: 1px solid var(--line-2); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55); }
 .askcard b { color: #fff; }
-.areainput { height: 30px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--panel);
-  color: var(--text); font: inherit; outline: 0; }
-.areainput:focus { border-color: rgba(232, 196, 106, 0.6); }
 .askbtns { display: flex; justify-content: flex-end; gap: 6px; }
 /* Alert Sound: play / stop */
 .btn.playbtn { width: 34px; padding: 0; display: inline-grid; place-items: center; }
