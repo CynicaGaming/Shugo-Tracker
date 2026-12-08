@@ -3,9 +3,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/CynicaGaming/Shugo-Tracker/releases/download/v2.12.12/Shugo-Tracker-2.12.12-Windows.exe"><img src="docs/images/download.png" alt="Download for Windows" height="48"></a>
+  <a href="https://github.com/CynicaGaming/Shugo-Tracker/releases/download/v2.12.13/Shugo-Tracker-2.12.13-Windows.exe"><img src="docs/images/download.png" alt="Download for Windows" height="48"></a>
   &nbsp;
-  <a href="https://github.com/CynicaGaming/Shugo-Tracker/releases/download/v2.12.12/Shugo-Tracker-2.12.12-Android.apk"><img src="docs/images/download-android.png" alt="Download for Android" height="48"></a>
+  <a href="https://github.com/CynicaGaming/Shugo-Tracker/releases/download/v2.12.13/Shugo-Tracker-2.12.13-Android.apk"><img src="docs/images/download-android.png" alt="Download for Android" height="48"></a>
   <br><sub><a href="https://github.com/CynicaGaming/Shugo-Tracker/releases/latest">Latest release notes</a></sub>
 </p>
 
@@ -75,10 +75,10 @@
 
 ## Getting Started
 
-**Windows:** [download the exe](https://github.com/CynicaGaming/Shugo-Tracker/releases/download/v2.12.12/Shugo-Tracker-2.12.12-Windows.exe), put it in a folder of its own and run it.
+**Windows:** [download the exe](https://github.com/CynicaGaming/Shugo-Tracker/releases/download/v2.12.13/Shugo-Tracker-2.12.13-Windows.exe), put it in a folder of its own and run it.
 The first time, SmartScreen may warn you: **More info → Run anyway**. Play in borderless windowed mode so the tracker can sit on top.
 
-**Android (8.0 or newer):** [download the APK](https://github.com/CynicaGaming/Shugo-Tracker/releases/download/v2.12.12/Shugo-Tracker-2.12.12-Android.apk) on your phone and open it.
+**Android (8.0 or newer):** [download the APK](https://github.com/CynicaGaming/Shugo-Tracker/releases/download/v2.12.13/Shugo-Tracker-2.12.13-Android.apk) on your phone and open it.
 Android asks once to allow installs from your browser. If you had it before 2.12.0, uninstall that one first: it was signed with an older key.
 
 ## Frequently Asked Questions
