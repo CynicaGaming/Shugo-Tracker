@@ -535,7 +535,8 @@ function wingTip(it, ws) {
   const label = (text) => h("div", { style: { color: "var(--dim)", fontSize: "11px", margin: "2px 0" } }, text.toUpperCase());
   const rows = (list) => list.map(([n, v]) => h("div.r", {}, h("span", {}, n), h("span.v", {}, v)));
   body.append(label("When Equipped"), ...rows(ws.equip));
-  if (ws.owned.length) body.append(h("div.hr"), label(`Owned Effect · +${ws.level}`), ...rows(ws.owned));
+  // the level shows in the head ("+N Name") like other gear, so the label doesn't repeat it
+  if (ws.owned.length) body.append(h("div.hr"), label("Owned Effect"), ...rows(ws.owned));
   return t;
 }
 

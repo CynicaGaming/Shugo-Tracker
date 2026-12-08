@@ -2,6 +2,9 @@
 
 Each release's notes come from its section here (shown in Settings → Updates). Keep each line short.
 
+## 2.12.16
+- Changed: the wings' Owned Effect no longer says "+0"; enhanced wings read "+N Name" like other gear
+
 ## 2.12.15
 - Changed: your wings moved from Cosmetics to the end of Equipment, with a tooltip showing what they give when equipped and owned at their level
 - Changed: when the Server column doesn't fit (on Android, or a narrow window), the server and region show under each name
