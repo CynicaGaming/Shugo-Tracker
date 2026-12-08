@@ -113,6 +113,10 @@ jobs:
             adb exec-out screencap -p > shots/status.png
             adb logcat -d > shots/logcat.txt
             grep -E "python|chromium|Shugo|AndroidRuntime" shots/logcat.txt | tail -200 > shots/app-log.txt || true
+            # the icon cache (IconCache.kt) kept the profile's icons; only warns, since it needs NCSOFT reachable
+            kept=$(grep -c "ShugoIcons.*kept" shots/logcat.txt || true)
+            echo "::notice title=icon cache::$kept icons kept"
+            if [ "$kept" -eq 0 ]; then echo "::warning title=icon cache::no icons were kept"; fi
             adb shell run-as gg.cynica.shugotracker sh -c 'cat files/logs/*.log' > shots/core-log.txt 2>/dev/null || true
             grep -h "status" shots/core-log.txt | tail -20 || true
             ! grep -q "FATAL EXCEPTION" shots/logcat.txt
