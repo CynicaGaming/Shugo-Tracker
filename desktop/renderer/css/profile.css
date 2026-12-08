@@ -153,6 +153,18 @@
   box-shadow: inset 0 0 0 2px var(--gold); }
 .node.start::after { inset: 30%; border-radius: 50%; background: radial-gradient(circle, #f2d488, #b98a2c); opacity: 1; box-shadow: none; }
 .node:hover { outline: 1px solid var(--cyan); outline-offset: 1px; }
+/* Search Nodes: matches glow and blink */
+.bsearchrow { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+.bsearch { flex: 1; min-width: 0; height: 26px; margin: 0; padding: 0 9px; border-radius: 999px; }
+.bsearch svg { width: 13px; height: 13px; }
+.bsearch input { font-size: 12.5px; }
+.bhits { font-size: 11.5px; color: var(--gold); white-space: nowrap; }
+.node.hit { z-index: 2; outline: 2px solid #ffe9a8; outline-offset: 1px; animation: nodeblink 0.9s ease-in-out infinite; }
+@keyframes nodeblink {
+  0%, 100% { filter: brightness(1.7); box-shadow: 0 0 6px 2px #ffe9a8, 0 0 14px 4px color-mix(in srgb, var(--g) 70%, #ffd36b); }
+  50% { filter: brightness(1); box-shadow: 0 0 2px 0 #ffe9a8; outline-color: rgba(255, 233, 168, 0.25); }
+}
+@media (prefers-reduced-motion: reduce) { .node.hit { animation: none; filter: brightness(1.5); box-shadow: 0 0 8px 3px #ffe9a8; } }
 /* Board Effect: skills, then stats, as the game lists them */
 .fxlist { padding: 4px 10px 8px; }
 .fxlist div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 12.5px; color: var(--text); }

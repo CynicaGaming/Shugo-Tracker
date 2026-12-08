@@ -1,7 +1,7 @@
 // A character's profile, laid out like the game's windows. The whole profile (info, gear, every item's details)
 // is loaded before it's shown, so tabs and tooltips never wait.
 import { MOBILE, call, on, track, trackTime } from "./bridge.js";
-import { CLASS_COLORS, GRADE_COLORS, ICONS, REGION_NAMES, clear, fmtDelta, fmtInt, gradeColor, h, num, statDeltas } from "./dom.js";
+import { CLASS_COLORS, GRADE_COLORS, ICONS, REGION_NAMES, clear, fmtDelta, fmtInt, gradeColor, h, icon, num, statDeltas } from "./dom.js";
 import { closeMenus } from "./menu.js";
 
 const TABS = ["Gear", "Skills", "Daevanion", "Stats", "Cosmetics", "Titles"];
@@ -408,7 +408,14 @@ export class ProfileView {
     const draw = (d) => {
       clear(area);
       if (!d) { area.append(h("div.empty", {}, "Couldn't load this board")); return; }
-      area.append(boardEl(d, (el, n) => this.skillHover(el, () => this.skillNamed(n.effects[0] || n.name))));
+      const board = boardEl(d, (el, n) => this.skillHover(el, () => this.skillNamed(n.effects[0] || n.name)));
+      // Search: matching nodes glow and blink; the query stays while you switch boards.
+      const count = h("span.bhits");
+      const find = () => { const n = board.find(this.boardQuery || ""); count.textContent = this.boardQuery ? `${n} ${n === 1 ? "Node" : "Nodes"}` : ""; };
+      area.append(h("div.bsearchrow", {},
+        h("label.searchbox.bsearch", {}, icon("search"), h("input", { placeholder: "Search Nodes", value: this.boardQuery || "", spellcheck: "false",
+          onInput: (e) => { this.boardQuery = e.target.value; find(); } })), count), board);
+      find();
       // Board Effect, like the game's: what the opened nodes add to skills, then to stats ("Pummel +1").
       const list = (title, lines, cls) => {
         if (!lines.length) return;
@@ -633,6 +640,17 @@ function boardEl(d, skillHover) {
     nodes.push([n, node]);
     el.append(node);
   }
+  // Light up the nodes whose name or effects contain the text (any case); returns how many.
+  wrap.find = (q) => {
+    const t = q.trim().toLowerCase();
+    let n = 0;
+    for (const [d2, node] of nodes) {
+      const hit = !!t && [d2.name, d2.kind, ...(d2.effects || [])].some((x) => String(x || "").toLowerCase().includes(t));
+      node.classList.toggle("hit", hit);
+      n += hit;
+    }
+    return n;
+  };
   const ro = new ResizeObserver(() => layout());
   ro.observe(wrap);
   requestAnimationFrame(() => { const body = wrap.closest(".pbody"); if (body) ro.observe(body); layout(); });

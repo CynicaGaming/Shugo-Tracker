@@ -95,6 +95,29 @@ test("search lists every region and opens a profile with gear, tabs and tooltips
   await backToList();
 });
 
+test("Daevanion: Search Nodes lights up the matching nodes and counts them", async () => {
+  await page.fill(".searchbox input", "Luna");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".row:not(.skeleton)", { timeout: 15000 });
+  await page.click(".row:not(.skeleton) >> nth=0");
+  await page.waitForSelector(".pbody .gear", { timeout: 20000 });
+  await page.click(".ptabs .tab:has-text('Daevanion')");
+  await page.waitForSelector(".board .node", { timeout: 10000 });
+  const all = await page.locator(".board .node").count();
+  await page.fill(".bsearch input", "zzz-nothing");
+  assert.equal(await page.locator(".node.hit").count(), 0);
+  assert.equal(await page.innerText(".bhits"), "0 Nodes");
+  const word = (await page.locator(".fxlist div span").first().innerText()).split(/\s+/)[0];   // a Board Effect's name
+  await page.fill(".bsearch input", word.toUpperCase());                       // any case
+  const hits = await page.locator(".node.hit").count();
+  assert.ok(hits > 0 && hits < all, `${hits} of ${all} nodes match "${word}"`);
+  assert.equal(await page.innerText(".bhits"), `${hits} ${hits === 1 ? "Node" : "Nodes"}`);
+  assert.notEqual(await page.locator(".node.hit").first().evaluate((e) => getComputedStyle(e).animationName), "none", "it blinks");
+  await page.fill(".bsearch input", "");
+  assert.equal(await page.locator(".node.hit").count(), 0);
+  assert.equal(await page.innerText(".bhits"), "");
+});
+
 test("favorites: the star adds and removes, the favorites list shows it", async () => {
   await page.fill(".searchbox input", "Luna");
   await page.keyboard.press("Enter");

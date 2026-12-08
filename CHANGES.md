@@ -2,6 +2,9 @@
 
 Each release's notes come from its section here (shown in Settings → Updates). Keep each line short.
 
+## 2.12.8
+- Added: Search Nodes on the Daevanion board: type a skill or stat and every matching node glows and blinks, with a count beside the box. The search stays while you switch boards
+
 ## 2.12.7
 - Fixed: if a failed update download couldn't be cleaned up (antivirus holding the file), Settings stayed on "Downloading"; it now shows the error and lets you try again
 - Tests: every release now passes a click-through of the real app (search, profiles, favorites, Nearby counts, pop-outs, PVP, Server Status, settings, the core restarting), plus tests for the updater and every request the window sends to the core. Live NCSOFT checks only warn, so an outage can't block a release
