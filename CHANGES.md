@@ -2,6 +2,10 @@
 
 Each release's notes come from its section here (shown in Settings → Updates). Keep each line short.
 
+## 2.12.10
+- Added: zoom on the Daevanion board: + / − buttons and a slider on its right edge, the mouse wheel zooms around the pointer, and you drag to move around when zoomed in. The zoom stays while you switch boards
+- Changed: the board sits on its own lit panel, and Search Nodes folds into a spyglass in the panel's corner (Escape clears and folds it)
+
 ## 2.12.9
 - Changed: the Daevanion board now uses the game's own images: each node shows its grade's tile, closed or opened, the centre shows your class's start tile, and skill nodes show the skill's icon (dimmed until opened)
 

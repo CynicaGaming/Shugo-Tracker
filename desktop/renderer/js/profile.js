@@ -1,7 +1,7 @@
 // A character's profile, laid out like the game's windows. The whole profile (info, gear, every item's details)
 // is loaded before it's shown, so tabs and tooltips never wait.
 import { MOBILE, call, on, track, trackTime } from "./bridge.js";
-import { CLASS_COLORS, GRADE_COLORS, ICONS, REGION_NAMES, clear, fmtDelta, fmtInt, gradeColor, h, icon, num, statDeltas } from "./dom.js";
+import { CLASS_COLORS, GRADE_COLORS, ICONS, REGION_NAMES, clear, fmtDelta, fmtInt, gradeColor, h, num, statDeltas } from "./dom.js";
 import { closeMenus } from "./menu.js";
 
 const TABS = ["Gear", "Skills", "Daevanion", "Stats", "Cosmetics", "Titles"];
@@ -409,13 +409,24 @@ export class ProfileView {
       clear(area);
       if (!d) { area.append(h("div.empty", {}, "Couldn't load this board")); return; }
       const skillOf = (n) => this.skillNamed(n.effects[0] || n.name);
-      const board = boardEl(d, (el, n) => this.skillHover(el, () => skillOf(n)), { cls: p.class_name || this.c.class_name, skillIcon: (n) => skillOf(n)?.icon });
+      this.boardView ||= { zoom: 1 };                                     // (zoom kept while switching boards)
+      const board = boardEl(d, (el, n) => this.skillHover(el, () => skillOf(n)), { cls: p.class_name || this.c.class_name, skillIcon: (n) => skillOf(n)?.icon, view: this.boardView });
       // Search: matching nodes glow and blink; the query stays while you switch boards.
+      // Search: a spyglass in the panel's corner opens the box; matching nodes glow and blink. The query stays
+      // while you switch boards; Escape (or emptying it and clicking away) folds it back.
       const count = h("span.bhits");
+      const input = h("input", { placeholder: "Search Nodes", value: this.boardQuery || "", spellcheck: "false",
+        onInput: (e) => { this.boardQuery = e.target.value; find(); },
+        onKeydown: (e) => { if (e.key === "Escape") { this.boardQuery = ""; input.value = ""; find(); fold(false); } },
+        onBlur: () => { if (!this.boardQuery) fold(false); } });
+      const finder = h("div.bfind", {},
+        h("button.iconbtn.bspy", { title: "Search Nodes", html: ICONS.search, onClick: () => { const open = !finder.classList.contains("open"); fold(open); if (open) input.focus(); } }),
+        input, count);
+      const fold = (open) => finder.classList.toggle("open", open);
       const find = () => { const n = board.find(this.boardQuery || ""); count.textContent = this.boardQuery ? `${n} ${n === 1 ? "Node" : "Nodes"}` : ""; };
-      area.append(h("div.bsearchrow", {},
-        h("label.searchbox.bsearch", {}, icon("search"), h("input", { placeholder: "Search Nodes", value: this.boardQuery || "", spellcheck: "false",
-          onInput: (e) => { this.boardQuery = e.target.value; find(); } })), count), board);
+      board.append(finder);
+      area.append(board);
+      fold(!!this.boardQuery);
       find();
       // Board Effect, like the game's: what the opened nodes add to skills, then to stats ("Pummel +1").
       const list = (title, lines, cls) => {
@@ -616,25 +627,71 @@ const tileOf = (n, cls) => n.kind === "Start" ? (START_TILE[cls] ? `${TILE}start
 function boardEl(d, skillHover, look = {}) {
   const rows = d.nodes.map((n) => n.row), cols = d.nodes.map((n) => n.col);
   const r0 = Math.min(...rows), c0 = Math.min(...cols), nr = Math.max(...rows) - r0 + 1, nc = Math.max(...cols) - c0 + 1;
-  const wrap = h("div", { style: { width: "100%" } });
+  const state = look.view || { zoom: 1 };
+  const ZMIN = 1, ZMAX = 4;
+  const wrap = h("div.bpanel");                                   // the board's own lit panel, like the game's window
+  const view = h("div.bview");                                    // what's in sight of the board; scrolls when zoomed in
   const el = h("div.board");
-  wrap.append(el);
-  // The whole board fits in the window (width and height); Board Effect is below it, a scroll away.
+  view.append(el);
+  // Zoom: + / − and a vertical slider on the right; the mouse wheel zooms around the pointer; drag to pan.
+  const slider = h("input.bzslider", { type: "range", min: ZMIN, max: ZMAX, step: 0.05, value: state.zoom, "aria-label": "Zoom",
+    onInput: (e) => zoomTo(+e.target.value) });
+  const zbtn = (ic, f, t) => h("button.iconbtn", { html: ICONS[ic], title: t, onClick: () => zoomTo(state.zoom * f) });
+  wrap.append(view, h("div.bzoom", {}, zbtn("plus", 1.25, "Zoom In"), slider, zbtn("min", 1 / 1.25, "Zoom Out")));
+  let fit = 14;
+  // At zoom 1 the whole board fits in the window (width and height); Board Effect is below it, a scroll away.
   const layout = () => {
     const body = wrap.closest(".pbody");
-    const w = wrap.clientWidth || 560;
+    const cs = getComputedStyle(wrap), padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    const w = (wrap.clientWidth || 560) - padX;
     let hAvail = Infinity;
     if (body) {
       const top = wrap.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop;
-      hAvail = body.clientHeight - top - 10;
+      hAvail = body.clientHeight - top - 10 - padY;
     }
-    const cell = Math.max(14, Math.min(w / nc, hAvail / nr, 44));
+    fit = Math.max(14, Math.min(w / nc, hAvail / nr, 44));
+    view.style.height = `${fit * nr}px`;
+    const cell = fit * state.zoom;
     el.style.width = `${cell * nc}px`; el.style.height = `${cell * nr}px`;
     for (const [n, node] of nodes) {
       const k = n.kind === "Start" ? cell * 0.86 : cell * 0.84;
       Object.assign(node.style, { left: `${(n.col - c0) * cell + (cell - k) / 2}px`, top: `${(n.row - r0) * cell + (cell - k) / 2}px`, width: `${k}px`, height: `${k}px` });
     }
+    wrap.classList.toggle("zoomed", state.zoom > ZMIN);
   };
+  // keeps the board point under (x, y) — view coordinates, the centre by default — where it was
+  const zoomTo = (z, x = view.clientWidth / 2, y = view.clientHeight / 2) => {
+    z = Math.min(ZMAX, Math.max(ZMIN, z));
+    if (Math.abs(z - state.zoom) < 1e-3) return;
+    const bx = view.scrollLeft + x - el.offsetLeft, by = view.scrollTop + y - el.offsetTop, k = z / state.zoom;
+    state.zoom = z;
+    slider.value = z;
+    layout();
+    view.scrollLeft = bx * k + el.offsetLeft - x;
+    view.scrollTop = by * k + el.offsetTop - y;
+  };
+  view.addEventListener("wheel", (e) => {
+    const out = e.deltaY > 0;
+    if (out ? state.zoom <= ZMIN : state.zoom >= ZMAX) return;   // nothing left to zoom: the page scrolls as usual
+    e.preventDefault();
+    const r = view.getBoundingClientRect();
+    zoomTo(state.zoom * (out ? 1 / 1.15 : 1.15), e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+  let drag = null;
+  view.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || state.zoom <= ZMIN) return;
+    drag = { x: e.clientX, y: e.clientY, l: view.scrollLeft, t: view.scrollTop, moved: false, id: e.pointerId };
+  });
+  view.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+    if (!drag.moved) { drag.moved = true; view.setPointerCapture(drag.id); view.classList.add("panning"); hideTip(); }
+    view.scrollLeft = drag.l - dx; view.scrollTop = drag.t - dy;
+  });
+  const endDrag = () => { if (drag?.moved) view.classList.remove("panning"); drag = null; };
+  view.addEventListener("pointerup", endDrag);
+  view.addEventListener("pointercancel", endDrag);
   const nodes = [];
   for (const n of d.nodes) {
     const g = n.grade.toLowerCase();

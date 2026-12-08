@@ -95,28 +95,68 @@ test("search lists every region and opens a profile with gear, tabs and tooltips
   await backToList();
 });
 
-test("Daevanion: Search Nodes lights up the matching nodes and counts them", async () => {
+const openBoard = async () => {
   await page.fill(".searchbox input", "Luna");
   await page.keyboard.press("Enter");
   await page.waitForSelector(".row:not(.skeleton)", { timeout: 15000 });
   await page.click(".row:not(.skeleton) >> nth=0");
-  await page.waitForSelector(".pbody .gear", { timeout: 20000 });
+  await page.waitForSelector(".ptabs .tab:has-text('Daevanion')", { timeout: 20000 });     // (it may reopen on the last tab)
   await page.click(".ptabs .tab:has-text('Daevanion')");
   await page.waitForSelector(".board .node", { timeout: 10000 });
+};
+
+test("Daevanion: Search Nodes lights up the matching nodes and counts them", async () => {
+  await openBoard();
   const all = await page.locator(".board .node").count();
   assert.equal(await page.locator(".board .node.tiled").count(), all, "every node uses the game's tile");
-  await page.fill(".bsearch input", "zzz-nothing");
+  assert.ok(!(await page.locator(".bfind input").isVisible()), "the search starts folded into the spyglass");
+  await page.click(".bfind .bspy");
+  assert.ok(await page.locator(".bfind input").evaluate((e) => e === document.activeElement), "the spyglass opens the box, ready to type");
+  await page.fill(".bfind input", "zzz-nothing");
   assert.equal(await page.locator(".node.hit").count(), 0);
   assert.equal(await page.innerText(".bhits"), "0 Nodes");
   const word = (await page.locator(".fxlist div span").first().innerText()).split(/\s+/)[0];   // a Board Effect's name
-  await page.fill(".bsearch input", word.toUpperCase());                       // any case
+  await page.fill(".bfind input", word.toUpperCase());                       // any case
   const hits = await page.locator(".node.hit").count();
   assert.ok(hits > 0 && hits < all, `${hits} of ${all} nodes match "${word}"`);
   assert.equal(await page.innerText(".bhits"), `${hits} ${hits === 1 ? "Node" : "Nodes"}`);
   assert.notEqual(await page.locator(".node.hit").first().evaluate((e) => getComputedStyle(e).animationName), "none", "it blinks");
-  await page.fill(".bsearch input", "");
+  await page.fill(".bfind input", "");
   assert.equal(await page.locator(".node.hit").count(), 0);
   assert.equal(await page.innerText(".bhits"), "");
+  await page.fill(".bfind input", word);
+  await page.press(".bfind input", "Escape");
+  assert.ok(!(await page.locator(".bfind.open").count()) && !(await page.locator(".node.hit").count()), "Escape clears and folds it");
+});
+
+test("Daevanion: zoom with + / −, the slider and the mouse wheel; drag pans", async () => {
+  await openBoard();
+  const size = () => page.locator(".board").evaluate((e) => e.offsetWidth);
+  const zoom = () => page.locator(".bzslider").evaluate((e) => +e.value);
+  const fit = await size();
+  await page.click(".bzoom .iconbtn[title='Zoom In']");
+  assert.ok(await size() > fit * 1.2 && await zoom() > 1.2, "+ zooms in");
+  await page.locator(".bzslider").evaluate((e) => { e.value = 3; e.dispatchEvent(new Event("input", { bubbles: true })); });
+  assert.ok(Math.abs(await size() - fit * 3) < 2, "the slider sets the zoom");
+  const view = await page.locator(".bview").boundingBox();
+  const before = await page.locator(".bview").evaluate((e) => [e.scrollLeft, e.scrollTop]);
+  await page.mouse.move(view.x + view.width / 2, view.y + view.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(view.x + view.width / 2 - 60, view.y + view.height / 2 - 40, { steps: 5 });
+  await page.mouse.up();
+  const after = await page.locator(".bview").evaluate((e) => [e.scrollLeft, e.scrollTop]);
+  assert.ok(after[0] > before[0] && after[1] > before[1], `dragging pans: ${before} → ${after}`);
+  for (let i = 0; i < 10 && await zoom() > 1; i++) await page.mouse.wheel(0, 200);   // wheel down: out to the whole board
+  assert.equal(await zoom(), 1);
+  assert.ok(Math.abs(await size() - fit) < 2);
+  const v = await page.locator(".bview").boundingBox();
+  await page.mouse.move(v.x + v.width / 2, v.y + v.height / 2);
+  await page.mouse.wheel(0, -200);
+  await page.waitForTimeout(100);
+  assert.ok(await zoom() > 1, "wheel up zooms in");
+  await page.click(".bzoom .iconbtn[title='Zoom Out']");
+  await page.click(".bzoom .iconbtn[title='Zoom Out']");
+  assert.equal(await zoom(), 1, "− stops at the whole board");
 });
 
 test("favorites: the star adds and removes, the favorites list shows it", async () => {

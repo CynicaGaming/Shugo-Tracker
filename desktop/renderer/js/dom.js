@@ -46,6 +46,7 @@ export const ICONS = {
   search: P('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
   close: P('<path d="M6 6l12 12M18 6 6 18"/>'),
   min: P('<path d="M6 12h12"/>'),
+  plus: P('<path d="M12 6v12M6 12h12"/>'),
   pin: P('<path d="M9 4h6l-1 5 3 3v2H7v-2l3-3z"/><path d="M12 14v6"/>'),
   person: P('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'),
   back: P('<path d="M15 18l-6-6 6-6"/>'),

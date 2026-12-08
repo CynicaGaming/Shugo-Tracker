@@ -132,6 +132,25 @@
 .btabs .tab { height: 34px; flex: 1; justify-content: center; flex-direction: column; gap: 0; padding: 0 6px; }
 .btabs .tab small { font-size: 10.5px; color: var(--faint); }
 .btabs .tab.on small { color: var(--gold); }
+.bpanel { position: relative; width: 100%; box-sizing: border-box; padding: 12px 42px; border-radius: 8px; border: 1px solid rgba(150, 175, 215, 0.14);
+  background: radial-gradient(ellipse 75% 65% at 50% 45%, #22324a 0%, #172235 45%, #0f1622 78%, #0b1019 100%);
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+.bview { position: relative; overflow: hidden; touch-action: none; }
+.bpanel.zoomed .bview { cursor: grab; }
+.bview.panning { cursor: grabbing; }
+.bview.panning .node { pointer-events: none; }
+/* zoom: + / slider / − on the right edge */
+.bzoom { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 3; }
+.bzoom .iconbtn { width: 26px; height: 26px; border-radius: 50%; background: rgba(10, 14, 20, 0.75); border: 1px solid rgba(150, 175, 215, 0.18); }
+.bzslider { writing-mode: vertical-lr; direction: rtl; width: 18px; height: 110px; margin: 0; accent-color: var(--gold-2); cursor: pointer; }
+/* Search Nodes: a spyglass in the corner that opens into a box */
+.bfind { position: absolute; left: 7px; top: 7px; z-index: 3; display: flex; align-items: center; height: 28px; border-radius: 999px;
+  background: rgba(10, 14, 20, 0.85); border: 1px solid rgba(150, 175, 215, 0.18); }
+.bfind .bspy { width: 26px; height: 26px; border-radius: 50%; }
+.bfind .bspy svg { width: 14px; height: 14px; }
+.bfind input { width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text); font-size: 12.5px; transition: width 0.15s ease; }
+.bfind.open input { width: 150px; padding-right: 6px; }
+.bfind:not(.open) .bhits { display: none; }
 .board { position: relative; margin: 0 auto; }
 .node {
   --g: #8d8a7c; position: absolute; border-radius: 4px; cursor: default;
@@ -159,11 +178,8 @@
 .node .sicon { position: absolute; inset: 13%; width: 74%; height: 74%; border-radius: 3px; object-fit: cover; pointer-events: none; }
 .node.closed .sicon { filter: grayscale(0.65) brightness(0.45); }
 /* Search Nodes: matches glow and blink */
-.bsearchrow { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
-.bsearch { flex: 1; min-width: 0; height: 26px; margin: 0; padding: 0 9px; border-radius: 999px; }
-.bsearch svg { width: 13px; height: 13px; }
-.bsearch input { font-size: 12.5px; }
 .bhits { font-size: 11.5px; color: var(--gold); white-space: nowrap; }
+.bhits:not(:empty) { padding-right: 8px; }
 .node.hit { z-index: 2; outline: 2px solid #ffe9a8; outline-offset: 1px; animation: nodeblink 0.9s ease-in-out infinite; }
 @keyframes nodeblink {
   0%, 100% { filter: brightness(1.7); box-shadow: 0 0 6px 2px #ffe9a8, 0 0 14px 4px color-mix(in srgb, var(--g) 70%, #ffd36b); }
