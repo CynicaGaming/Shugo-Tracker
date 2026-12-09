@@ -165,16 +165,16 @@ export class StatusView {
 
   row(s, on) {
     const sub = [s.state === "up" ? "" : (s.status || STATE_LABEL[s.state]), s.note].filter(Boolean).join(" · ");
-    const pop = s.population == null ? h("span") : h("div.st-pop", { title: `${Math.round(s.population)}% full` },
+    const pop = s.population == null ? h("span") : h("div.st-pop", {},
       h("div.st-popbar", {}, h("i", { class: s.population >= 85 ? "high" : s.population >= 60 ? "mid" : "", style: { width: `${Math.min(100, s.population)}%` } })),
       h("span.pct", {}, `${Math.round(s.population)}%`));
     return h("div.st-row", { class: s.state },
-      h("span.side", { class: s.faction_key, title: s.faction }),
-      h("span.st-dotstate", { class: s.state, title: s.status || STATE_LABEL[s.state] }),
+      h("span.side", { class: s.faction_key }),
+      h("span.st-dotstate", { class: s.state }),
       h("div.st-name", {}, h("div.nl", {}, h("span.n", {}, s.name),
         (s.tags || []).map((t) => h("span.tag", { class: t.key, title: t.title || t.label }, t.label))),
         sub ? h("div.st-note", {}, sub) : null),
-      s.queue ? h("span.st-queue", { title: "Login queue" }, h("span", { html: QUEUE }), s.queue.toLocaleString("en-US")) : h("span"),
+      s.queue ? h("span.st-queue", {}, h("span", { html: QUEUE }), s.queue.toLocaleString("en-US")) : h("span"),
       pop,
       h("button.iconbtn.st-bell", { class: on ? "on" : "", html: on ? BELL_ON : BELL, title: on ? "Stop Watching" : "Watch",
         onClick: async () => {

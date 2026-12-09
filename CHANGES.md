@@ -2,6 +2,9 @@
 
 Each release's notes come from its section here (shown in Settings → Updates). Keep each line short.
 
+## 2.12.17
+- Removed: hover text on server rows that repeated what's already shown (status, faction, population, queue)
+
 ## 2.12.16
 - Changed: the wings' Owned Effect no longer says "+0"; enhanced wings read "+N Name" like other gear
 
