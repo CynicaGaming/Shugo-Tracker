@@ -337,10 +337,10 @@ class ItemDetailTests(unittest.TestCase):
         card = parse_item_detail({"subSkills": [{"name": "Judgment", "level": 2}],
                                   "set": {"name": "Primal Vigor", "equippedCount": 4, "items": [{}] * 5,
                                           "bonuses": [{"degree": 2, "descriptions": ["+60 PvE Attack"]}]},
-                                  "godStoneStat": [{"name": "Frost", "desc": "Chance to freeze"}]})
+                                  "godStoneStat": [{"name": "Frost", "desc": "Chance to freeze", "grade": "Rare"}]})
         self.assertEqual(card.linked_skills, [("Judgment", 2, "")])
         self.assertEqual((card.set_name, card.set_equipped, card.set_size), ("Primal Vigor", 4, 5))
-        self.assertEqual(card.theostones, ["Chance to freeze"])
+        self.assertEqual(card.theostones, [("Chance to freeze", "Rare")])
 
 
 class ItemCacheTests(unittest.TestCase):

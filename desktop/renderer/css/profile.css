@@ -68,7 +68,6 @@
 .itip .stones { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; font-size: 12px; }
 .itip .stones span { display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; }
 .itip .stones img { width: 15px; height: 15px; }
-.itip .good { color: #6fd38a; }
 .itip .faint { color: var(--faint); }
 .itip .theo { color: var(--text-2); font-size: 12px; }
 .itip .setname { color: #3fbf8a; font-weight: 700; }

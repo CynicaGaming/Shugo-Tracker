@@ -96,14 +96,14 @@ class DemoSession:
                             "bonuses": [{"degree": 2, "descriptions": ["+60 PvE Attack when HP is 70% or more"]},
                                         {"degree": 4, "descriptions": ["+150 PvE Attack when HP is 70% or more"]}]}}
         stones = [{"name": r.choice(["HP", "MP", "Attack", "Accuracy"]), "value": f"+{r.choice([15, 30, 60])}",
-                   "grade": r.choice(["Common", "Rare"]), "slotPos": i} for i in range(r.randint(1, 4))]
+                   "grade": r.choice(["Common", "Rare", "Legend"]), "slotPos": i} for i in range(r.randint(1, 4))]
         return {"level": r.randint(60, 90), "categoryName": "Longsword", "equipLevel": 45, "maxEnchantLevel": 15,
                 "maxExceedEnchantLevel": 5, "magicStoneSlotCount": 4, "godStoneSlotCount": 1,
                 "mainStats": [{"name": "Attack", "value": str(r.randint(300, 450)), "extra": str(r.randint(50, 150))},
                               {"name": "Accuracy", "value": "150", "extra": "0"}],
                 "subStats": [{"name": "Might", "value": "30"}, {"name": "Combat Speed", "value": "11.9%"}],
                 "magicStoneStat": stones,
-                "godStoneStat": [{"name": "Freezing Strike", "desc": "Chance to freeze the target on hit"}]
+                "godStoneStat": [{"name": "Freezing Strike", "desc": "Chance to freeze the target on hit", "grade": "Rare"}]
                 if r.random() < 0.5 else []}
 
     def _search(self, kw, region, page, size):

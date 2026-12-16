@@ -200,7 +200,7 @@ class ItemDetail:
     mana_slots: int = 0
     mana_stones: list[tuple[str, str, str, str]] = field(default_factory=list)   # (name, value, grade, icon)
     theo_slots: int = 0
-    theostones: list[str] = field(default_factory=list)
+    theostones: list[tuple[str, str]] = field(default_factory=list)   # (effect, grade)
     linked_skills: list[tuple[str, int, str]] = field(default_factory=list)  # (skill, level, icon)
     set_name: str = ""
     set_equipped: int = 0
@@ -246,7 +246,8 @@ def parse_item_detail(d: dict) -> ItemDetail:
     det.mana_stones = [(m.get("name") or "", str(m.get("value") or ""), m.get("grade") or "", m.get("icon") or "")
                        for m in sorted(d.get("magicStoneStat") or [], key=lambda m: m.get("slotPos") or 0)]
     theo = d.get("godStoneStat") or []
-    det.theostones = [t for t in (_stone_text(x) for x in (theo if isinstance(theo, list) else [theo])) if t]
+    det.theostones = [(t, (x.get("grade") or "") if isinstance(x, dict) else "")
+                      for x in (theo if isinstance(theo, list) else [theo]) if (t := _stone_text(x))]
     det.linked_skills = [(sk.get("name") or "", int(sk.get("level") or 0), sk.get("icon") or "")
                          for sk in d.get("subSkills") or []]
     st = d.get("set") or d.get("SetItem") or {}

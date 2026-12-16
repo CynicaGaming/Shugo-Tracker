@@ -2,6 +2,9 @@
 
 Each release's notes come from its section here (shown in Settings → Updates). Keep each line short.
 
+## 2.12.20
+- Changed: mana stones and theostones show in their grade's colour
+
 ## 2.12.19
 - Added: skill tooltips list the skill's Specialty options, dimmed until the skill level unlocks them
 

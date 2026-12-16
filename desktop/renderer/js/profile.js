@@ -586,13 +586,14 @@ function itemTip(it, det, { heading, deltas, hint } = {}) {
     for (const s of stones) {
       if (!s) { st.append(h("span.faint", {}, "◇ Empty")); continue; }
       const [name, value, grade, icon] = s;
-      st.append(h("span", { class: grade && grade !== "Common" ? "good" : "" }, icon ? h("img", { src: icon }) : null, `${name}${value}`));
+      st.append(h("span", { style: { color: gradeColor(grade) } }, icon ? h("img", { src: icon }) : null, `${name}${value}`));
     }
     body.append(st);
   }
   if (det.theo_slots || det.theostones?.length) {
     hr();
-    for (const x of det.theostones?.length ? det.theostones : ["Theostone Engravable"]) body.append(h("div.theo", { class: det.theostones?.length ? "" : "faint" }, `◇  ${x}`));
+    if (!det.theostones?.length) body.append(h("div.theo.faint", {}, "◇  Theostone Engravable"));
+    for (const [x, grade] of det.theostones || []) body.append(h("div.theo", { style: { color: gradeColor(grade) } }, `◇  ${x}`));
   }
   if (det.set_name) {
     if (det.linked_skills?.length) {
