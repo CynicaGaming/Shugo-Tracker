@@ -127,7 +127,7 @@
 .stip .rows { padding: 6px 12px 8px; border-top: 1px solid var(--line-2); }
 
 /* ───── Daevanion: board tabs and framed node tiles ───── */
-.btabs { display: flex; gap: 2px; overflow-x: auto; margin: 4px -4px 8px; border-bottom: 1px solid var(--line); }
+.btabs { display: flex; flex-wrap: wrap; gap: 2px; margin: 4px -4px 8px; border-bottom: 1px solid var(--line); }
 .btabs .tab { height: 34px; flex: 1; justify-content: center; flex-direction: column; gap: 0; padding: 0 6px; }
 .btabs .tab small { font-size: 10.5px; color: var(--faint); }
 .btabs .tab.on small { color: var(--gold); }

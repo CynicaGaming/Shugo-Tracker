@@ -142,7 +142,7 @@ class DemoSession:
                 "daevanion": {"boardList": [{"id": 21 + i, "name": n, "openNodeCount": r.randint(0, tot),
                                              "totalNodeCount": tot}
                                             for i, (n, tot) in enumerate([("Nezekan", 88), ("Zikel", 88), ("Vaizel", 88),
-                                                                          ("Triniel", 116), ("Azphel", 152)])]}}
+                                                                          ("Triniel", 116), ("Ariel", 152), ("Azphel", 152), ("Marchutan", 152)])]}}
 
     def _equipment(self, char_id):
         r = self._rnd(char_id, "eq")
