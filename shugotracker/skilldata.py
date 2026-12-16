@@ -1,5 +1,5 @@
 """Skill descriptions bundled with the app (shugotracker/data/skills.json.gz): the app's own data, read by the
-game's skill ID (the same one NCSOFT's character API returns), else by class + name. Updated by hand after a patch.
+game's skill ID (the same one NCSOFT's character API returns), else by class + name. Rebuilt from Shugo.GG with tools/fetch_skills.py after a patch.
 """
 from __future__ import annotations
 

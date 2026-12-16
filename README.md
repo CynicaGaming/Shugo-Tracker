@@ -134,5 +134,5 @@ It's installed from the releases here, like the Windows app, and updates itself 
 
 <p align="center">
   <sub>Shugo Tracker is a fan-made tool and isn't affiliated with or endorsed by NCSOFT. AION is a trademark of NCSOFT Corporation.<br>
-  Thanks to <a href="https://metabot.gg/en/aion-2">MetaBot.GG</a> for their skill and wing data.</sub>
+  Thanks to <a href="https://shugo.gg/">Shugo.GG</a> for their skill data and <a href="https://metabot.gg/en/aion-2">MetaBot.GG</a> for their wing data.</sub>
 </p>

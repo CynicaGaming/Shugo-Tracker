@@ -2,6 +2,10 @@
 
 Each release's notes come from its section here (shown in Settings → Updates). Keep each line short.
 
+## 2.12.18
+- Added: Brawler skill descriptions
+- Changed: every class's skill descriptions are now from Shugo.GG
+
 ## 2.12.17
 - Removed: hover text on server rows that repeated what's already shown (status, faction, population, queue)
 

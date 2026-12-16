@@ -93,5 +93,6 @@ up within the hour.
 
 - The usage statistics server (a Cloudflare Worker) and its admin panel are kept outside this repository.
 - Server ids and names come from the GPL-3.0 A2Tools-DPS-Meter project (see `shugotracker/server_table.py`).
-- Skill descriptions (`shugotracker/data/skills.json.gz`) and wing stats (`shugotracker/data/wings.json`) are the app's
-  own data, keyed by the game's IDs. After a patch, edit them by hand: `wingdata.py` shows a wing entry's shape.
+- Skill descriptions (`shugotracker/data/skills.json.gz`) and wing stats (`shugotracker/data/wings.json`) ship with
+  the app, keyed by the game's IDs. After a patch that adds or changes a class, run `python tools/fetch_skills.py`
+  (Shugo.GG's public skill pages) and commit the file. Wings are edited by hand: `wingdata.py` shows an entry's shape.
