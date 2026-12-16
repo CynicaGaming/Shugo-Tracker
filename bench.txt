@@ -1,0 +1,9 @@
+  cold (nothing cached): 0/10 cards cached before asking
+  cards: ['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok']
+cold (nothing cached): first results 0.69s, all regions 0.69s | 10 cards' GS/CP 3.04s | profile first paint 0.01s, complete 0.67s | 25 items' details 4.49s
+  warm (new app start, cached): 3/10 cards cached before asking
+  cards: ['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok']
+warm (new app start, cached): first results 0.59s, all regions 0.65s | 10 cards' GS/CP 1.30s | profile first paint 0.00s, complete 0.00s | 25 items' details 0.00s
+search size 10: nae 0.49s, naw 0.37s, eu 0.37s, la 0.37s, as 0.37s
+search size 30: nae 0.37s, naw 0.37s, eu 0.40s, la 0.37s, as 0.37s
+search size 50: nae 0.38s, naw 0.37s, eu 0.38s, la 0.37s, as 0.59s
