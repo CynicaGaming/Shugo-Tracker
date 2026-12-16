@@ -46,6 +46,7 @@ class SkillText:
     cooldown: str
     mp: str
     spans: list[tuple[int, int]] = field(default_factory=list)   # (start, end) of the numbers to highlight
+    specialties: list[tuple[int, str]] = field(default_factory=list)   # (skill level that unlocks it, effect)
 
 # A number as the game writes it: 1,234 / 12.5% / a range like 170–187
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?(?:\s*[–~]\s*\d[\d,]*(?:\.\d+)?)?%?")
@@ -84,7 +85,8 @@ def describe(skill_id: int, level: int, name: str = "", cls: str = "") -> SkillT
     pick = lambda key: ((e.get(key) or [""] * len(texts)) + [""] * len(texts))[i] or ""  # noqa: E731
     return SkillText(name=e.get("name") or "", text=texts[i], level=i + 1, max_level=len(texts),
                      cooldown=str(pick("cd")), mp=str(pick("mp")),
-                     spans=scaling_spans(texts, i))
+                     spans=scaling_spans(texts, i),
+                     specialties=[(int(lv), str(t)) for lv, t in e.get("specs") or []])
 
 
 def count() -> int:

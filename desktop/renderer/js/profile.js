@@ -632,6 +632,9 @@ function skillTip(s, info) {
     t.append(desc);
     const rows = [["Cooldown", info.cooldown], ["MP Cost", info.mp]].filter(([, v]) => v);
     if (rows.length) t.append(h("div.rows", {}, rows.map(([k, v]) => h("div.itip", {}, h("div.r", {}, h("span", {}, k), h("span.v", {}, v))))));
+    // every option the skill offers: NCSOFT doesn't say which ones the character picked; dim until the skill level unlocks it
+    if (info.specialties?.length) t.append(h("div.specs", {}, h("div.lbl", {}, "SPECIALTIES"),
+      info.specialties.map(([lv, txt]) => h("div.sp", { class: (s.level || 0) >= lv ? "" : "locked" }, h("span.lv", {}, `Lv ${lv}`), h("span", {}, txt)))));
   }
   return t;
 }

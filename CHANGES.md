@@ -2,6 +2,9 @@
 
 Each release's notes come from its section here (shown in Settings → Updates). Keep each line short.
 
+## 2.12.19
+- Added: skill tooltips list the skill's Specialty options, dimmed until the skill level unlocks them
+
 ## 2.12.18
 - Added: Brawler skill descriptions
 - Changed: every class's skill descriptions are now from Shugo.GG

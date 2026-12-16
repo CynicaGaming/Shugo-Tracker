@@ -244,3 +244,8 @@
 .tipseg button { flex: 1 1 0; min-width: 0; height: 30px; border: 0; border-radius: 5px; background: none; color: var(--dim);
   font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tipseg button.on { color: var(--gold); background: linear-gradient(180deg, #232c3d, #1a2130); }
+.stip .specs { padding: 6px 12px 10px; border-top: 1px solid var(--line-2); font-size: 12px; line-height: 1.45; }
+.stip .specs .lbl { color: var(--dim); font-size: 11px; margin-bottom: 3px; }
+.stip .specs .sp { display: flex; gap: 8px; color: var(--text); }
+.stip .specs .sp .lv { flex: none; width: 34px; color: var(--gold); }
+.stip .specs .sp.locked { opacity: .45; }

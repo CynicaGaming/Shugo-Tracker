@@ -18,6 +18,9 @@ class FetchSkillsTest(unittest.TestCase):
         self.assertTrue(e["text"][0].startswith("Deals 356-1,069 damage"))
         self.assertTrue(e["text"][39].startswith("Deals 3,272-9,825 damage"))   # range scaled with level
         self.assertIn("\n\n[Rampage]\n", e["text"][0])
+        self.assertEqual(len(e["specs"]), 5)
+        self.assertEqual(e["specs"][0], [8, "+20% Rage restored"])
+        self.assertEqual(e["specs"][4], [16, "Extra damage after 3s"])
 
     def test_no_damage_table_is_one_level(self):
         page = "<h1>Hold</h1><p>Hold: x</p><p>learned at level 6, 120 MP, Gauntlet</p><p>Block +200.</p>"

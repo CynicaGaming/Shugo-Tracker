@@ -15,7 +15,8 @@ class SkillDataTest(unittest.TestCase):
         path = os.path.join(self.tmp.name, "skills.json.gz")
         data = {"skills": {"16010000": {"name": "Cold Shock", "class": "Spiritmaster",
                                         "text": ["Deals 54", "Deals 75", "Deals 97"],
-                                        "cd": ["", "8s", "8s"], "mp": ["", "", "10"]},
+                                        "cd": ["", "8s", "8s"], "mp": ["", "", "10"],
+                                        "specs": [[8, "+20% damage"]]},
                            "name:Chanter:Survival Willpower": {"name": "Survival Willpower",
                                                                "text": ["Increases resist"]}}}
         with gzip.open(path, "wt", encoding="utf-8") as f:
@@ -38,6 +39,8 @@ class SkillDataTest(unittest.TestCase):
         self.assertEqual(skilldata.describe(16010000, 0).level, 1)       # not learned: level 1
         self.assertEqual(skilldata.describe(16010000, 14).text, "Deals 97")   # Daevanion levels past the data
         self.assertEqual(skilldata.describe(16010000, 3).mp, "10")
+        self.assertEqual(skilldata.describe(16010000, 1).specialties, [(8, "+20% damage")])
+        self.assertEqual(skilldata.describe(18990000, 1, "Survival Willpower", "Chanter").specialties, [])
 
     def test_unknown(self):
         self.assertIsNone(skilldata.describe(1, 1))

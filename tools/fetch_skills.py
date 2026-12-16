@@ -5,7 +5,7 @@
 
 Reads the public pages listed in https://shugo.gg/sitemap-pages.xml (/skills/<class>/<game skill id>), never
 their /api/, which their robots.txt keeps bots out of. The app ships the result and never contacts Shugo.GG.
-Per-level text exists only where the page has a "Damage by skill level" table; other skills keep their level-1
+Each skill keeps its Specialty options too. Per-level text exists only where the page has a "Damage by skill level" table; other skills keep their level-1
 text at every level. The file only changes when the skills do (no timestamps, gzip mtime 0).
 """
 from __future__ import annotations
@@ -71,7 +71,8 @@ def _with_damage(text: str, lv1: int, value: int) -> str:
 
 
 def parse_skill_page(page: str, cls_slug: str) -> dict | None:
-    """One skill page as {name, class, text[per level], cd[], mp[]}, or None if it isn't one."""
+    """One skill page as {name, class, text[per level], cd[], mp[], specs?}, or None if it isn't one.
+    specs: the Specialty options as [skill level that unlocks it, effect]."""
     body = page[page.find("<h1>"):]
     name = re.search(r"<h1>(.*?)</h1>", body)
     paras = re.findall(r"<p>(.*?)</p>", body, re.S)
@@ -84,8 +85,14 @@ def parse_skill_page(page: str, cls_slug: str) -> dict | None:
     table = body.split("<h2>Damage by skill level</h2>", 1)
     levels = [(int(a), int(b)) for a, b in _DAMAGE.findall(table[1].split("</p>", 1)[0])] if len(table) > 1 else []
     texts = [_with_damage(text, levels[0][1], v) for _, v in levels] if levels else [text]
-    return {"name": _text(name.group(1)), "class": CLASSES[cls_slug], "text": texts,
-            "cd": [cd] * len(texts), "mp": [mp] * len(texts)}
+    entry = {"name": _text(name.group(1)), "class": CLASSES[cls_slug], "text": texts,
+             "cd": [cd] * len(texts), "mp": [mp] * len(texts)}
+    specs = body.split("<h2>Specialties</h2>", 1)
+    if len(specs) > 1:
+        items = re.findall(r"<li>Skill level (\d+): (.*?)</li>", specs[1].split("</ul>", 1)[0])
+        if items:
+            entry["specs"] = [[int(lv), _text(t)] for lv, t in items]
+    return entry
 
 
 def write(skills: dict) -> None:
