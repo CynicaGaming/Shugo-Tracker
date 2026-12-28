@@ -1,5 +1,6 @@
-# Every push: Python tests and live API checks, then the real app — the Python core plus the Electron window,
-# built into one portable ShugoTracker.exe — with screenshots in demo mode (pushed to the ci-screenshots branch).
+# Every push: the release gate (docs/TESTING.md). Offline checks must pass: the core's tests, the window's tests,
+# the real app clicked through in demo mode, and the built exe starting on Windows. Live NCSOFT checks and the
+# screenshots (pushed to the ci-screenshots branch) only warn, so an NCSOFT outage can't block a release.
 name: Tests
 
 on:
@@ -15,24 +16,29 @@ jobs:
   test:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
-      - run: python -m pip install -r requirements.txt pyinstaller
+      - run: python -m pip install -r requirements.txt pyinstaller coverage
 
-      - name: Unit tests
+      - name: Core tests (Python, with coverage; fails under 80%)
         shell: pwsh
         run: |
-          python -m unittest discover -s tests -t . *> tests.txt
+          python -m coverage run --source=shugotracker -m unittest discover -s tests -t . *> tests.txt
           $code = $LASTEXITCODE
           if ($code -ne 0) { Get-Content tests.txt | Select-Object -Last 40 | ForEach-Object { Write-Output "::error title=tests::$_" } }
+          $total = (python -m coverage report | Select-Object -Last 1)
+          Write-Output "::notice title=coverage::$total"
+          python -m coverage report --fail-under=80 *> $null
+          if ($LASTEXITCODE -ne 0) { Write-Output "::error title=coverage::below 80%: $total"; exit 1 }
           exit $code
 
-      - name: Live API check (real search + details through the app's own client)
+      - name: Live API check (real search + details through the app's own client; warns only)
+        continue-on-error: true
         shell: pwsh
         run: |
           python -m shugotracker.cli --search-cli Luna *> live.txt
@@ -70,11 +76,18 @@ jobs:
         working-directory: desktop
         run: npm install --no-audit --no-fund && npm install --no-save --no-audit --no-fund playwright@1.65.1
 
-      - name: Window unit tests (column layout, sorting, Alt-compare)
+      - name: Window tests (helpers, updater, page trust)
         working-directory: desktop
-        run: node --test test/unit.mjs
+        run: npm test
+
+      - name: Click-through tests (the real app in demo mode)
+        working-directory: desktop
+        env:
+          PYTHON: python
+        run: npm run test:ui
 
       - name: Screenshots of the real window (demo data)
+        continue-on-error: true
         working-directory: desktop
         env:
           PYTHON: python
@@ -148,7 +161,7 @@ jobs:
           git commit -q -m "Screenshots for ${{ github.sha }}"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-screenshots
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: ShugoTracker

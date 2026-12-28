@@ -36,7 +36,7 @@ class Skill:
     acquired: bool
     icon: str | None = None
     need_level: int = 0
-    skill_id: int = 0          # the game's ID (also MetaBot.GG's): finds the description in skilldata
+    skill_id: int = 0          # the game's ID: finds the description in skilldata
 
 
 @dataclass
@@ -91,6 +91,7 @@ class Profile:
     gear: dict[str, Item] = field(default_factory=dict)
     skins: list[Item] = field(default_factory=list)
     wing: Item | None = None
+    wing_stats: dict | None = None    # what the wings give (wingdata.py): NCSOFT only names them
     wing_skin: Item | None = None
     pet: Item | None = None
     skills: list[Skill] = field(default_factory=list)
@@ -168,6 +169,9 @@ def parse_profile(info: dict, equipment: dict | None) -> Profile:
         pw = equipment.get("petwing") or {}
         p.wing, p.wing_skin, p.pet = _item(pw.get("wing"), "Wings"), _item(pw.get("wingSkin"), "Wing skin"), \
             _item(pw.get("pet"), "Pet")
+        if p.wing:
+            from . import wingdata
+            p.wing_stats = wingdata.stats(p.wing.item_id, p.wing.enchant)
         if p.pet:
             p.pet.grade = p.pet.grade or "Common"
         for s in (equipment.get("skill") or {}).get("skillList") or []:
@@ -196,7 +200,7 @@ class ItemDetail:
     mana_slots: int = 0
     mana_stones: list[tuple[str, str, str, str]] = field(default_factory=list)   # (name, value, grade, icon)
     theo_slots: int = 0
-    theostones: list[str] = field(default_factory=list)
+    theostones: list[tuple[str, str]] = field(default_factory=list)   # (effect, grade)
     linked_skills: list[tuple[str, int, str]] = field(default_factory=list)  # (skill, level, icon)
     set_name: str = ""
     set_equipped: int = 0
@@ -238,10 +242,12 @@ def parse_item_detail(d: dict) -> ItemDetail:
     det.costumes = [str(x) for x in d.get("costumes") or [] if x]
     det.sub_stats = [(st.get("name") or "", str(st.get("value") or ""), bool(st.get("added")))
                      for st in d.get("subStats") or []]
+    det.sub_stats.sort(key=lambda st: st[2])              # a Philosopher's Stone's line always last (stable otherwise)
     det.mana_stones = [(m.get("name") or "", str(m.get("value") or ""), m.get("grade") or "", m.get("icon") or "")
                        for m in sorted(d.get("magicStoneStat") or [], key=lambda m: m.get("slotPos") or 0)]
     theo = d.get("godStoneStat") or []
-    det.theostones = [t for t in (_stone_text(x) for x in (theo if isinstance(theo, list) else [theo])) if t]
+    det.theostones = [(t, (x.get("grade") or "") if isinstance(x, dict) else "")
+                      for x in (theo if isinstance(theo, list) else [theo]) if (t := _stone_text(x))]
     det.linked_skills = [(sk.get("name") or "", int(sk.get("level") or 0), sk.get("icon") or "")
                          for sk in d.get("subSkills") or []]
     st = d.get("set") or d.get("SetItem") or {}

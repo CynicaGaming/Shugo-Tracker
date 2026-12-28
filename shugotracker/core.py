@@ -380,7 +380,8 @@ class Core:
                 self.nearby.start()
         else:
             self.nearby.stop()
-            if not self.demo:
+            from .nearby import is_admin
+            if not self.demo and is_admin():         # (the capture helper removes it itself when it stops)
                 from .capture import remove_firewall_rule
                 threading.Thread(target=remove_firewall_rule, args=(self.log,), name="firewall", daemon=True).start()
         self.save()
@@ -554,6 +555,10 @@ def serve_stdio(root: str, demo: bool = False, showcase: str | None = None) -> i
 
 
 def main(argv=None) -> int:
+    args = sys.argv[1:] if argv is None else list(argv)
+    if args[:1] == ["--capture"] and len(args) == 3:      # Nearby's elevated capture helper (capturehelper.py)
+        from .capturehelper import run_helper
+        return run_helper(int(args[1]), args[2])
     import argparse
     ap = argparse.ArgumentParser(description="Shugo Tracker core (started by the Electron app)")
     ap.add_argument("--root", required=True, help="the app folder: data, cache and logs live here")

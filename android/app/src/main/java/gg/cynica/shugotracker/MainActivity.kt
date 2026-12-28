@@ -160,6 +160,7 @@ class MainActivity : Activity() {
         core.callAttr("start", filesDir.absolutePath, Poster())
         // the page is served from https://appassets.androidplatform.net/ (ES modules don't load from file://)
         val assets = WebViewAssetLoader.Builder().addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this)).build()
+        val icons = IconCache(File(filesDir, "cache/icons"))          // item and skill icons, kept (IconCache.kt)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         // only the app's own pages, from its own assets: no files, no content providers, no other windows
@@ -170,7 +171,7 @@ class MainActivity : Activity() {
         web.addJavascriptInterface(Bridge(), "AndroidCore")
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-                assets.shouldInterceptRequest(request.url)
+                assets.shouldInterceptRequest(request.url) ?: icons.intercept(request)
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 if (request.url.host == "appassets.androidplatform.net") return false

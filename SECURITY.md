@@ -22,6 +22,9 @@ repository, rather than in a public issue. Include what you found, how to reprod
 - The pages reach the rest of the app through a small bridge, and only the app's own pages can use it.
 - Pages get no permissions except copying a name to the clipboard.
 - The Server Status page is read in a separate, sandboxed session that can only reach that site.
+- Nearby's capture runs in its own small helper, the only part that runs as administrator. It only sends the game's
+  traffic to the app over a local connection, after a one-time secret, and stops when the app closes that connection.
+  The windows never run as administrator.
 - Announcement and patch-note articles have scripts, frames, forms and event handlers removed before they're shown.
 
 **Android app**

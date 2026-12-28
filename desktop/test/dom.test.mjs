@@ -1,4 +1,4 @@
-// Unit tests for the window's pure helpers (column layout, sorting, Alt-compare): node --test test/unit.mjs
+// Unit tests for the window's pure helpers (column layout, sorting, Alt-compare): node --test test/dom.test.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fmtDelta, layoutColumns, sortChars, statDeltas } from "../renderer/js/dom.js";

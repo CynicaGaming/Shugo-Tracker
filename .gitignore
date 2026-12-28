@@ -18,3 +18,4 @@ desktop/dist/
 # signing keys never go in the repository
 *.jks
 *.keystore
+.coverage

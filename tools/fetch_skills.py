@@ -1,17 +1,17 @@
-"""Collect AION 2 skill descriptions from MetaBot.GG into shugotracker/data/skills.json.gz.
+"""Rebuild shugotracker/data/skills.json.gz from Shugo.GG's skill pages. Run it after a patch adds or changes a class.
 
-    python tools/fetch_skills.py            # all skills (~280 pages, about 5 minutes at 1 request/second)
-    python tools/fetch_skills.py frost      # just these slugs, printed (for checking the parser)
+    python tools/fetch_skills.py              # every class (~430 pages, about 8 minutes at 1 request/second)
+    python tools/fetch_skills.py fighter      # just these classes (Shugo.GG's slugs), printed, file untouched
 
-MetaBot.GG reads the skills from the AION 2 Global client and lets apps show the data on one condition: credit
-MetaBot.GG with a link to the page each skill came from. Every entry keeps that page's URL, and the app links it.
-Their skill IDs are the game's own, the same ones NCSOFT's character API returns, so entries are keyed by ID.
-
-Run by the "Update skill data" workflow; the file only changes when the skills do (no timestamps, gzip mtime 0).
+Reads the public pages listed in https://shugo.gg/sitemap-pages.xml (/skills/<class>/<game skill id>), never
+their /api/, which their robots.txt keeps bots out of. The app ships the result and never contacts Shugo.GG.
+Each skill keeps its Specialty options too. Per-level text exists only where the page has a "Damage by skill level" table; other skills keep their level-1
+text at every level. The file only changes when the skills do (no timestamps, gzip mtime 0).
 """
 from __future__ import annotations
 
 import gzip
+import html
 import json
 import os
 import re
@@ -20,16 +20,17 @@ import time
 import urllib.error
 import urllib.request
 
-BASE = "https://metabot.gg"
-INDEX = BASE + "/en/aion-2/skills"
+SITEMAP = "https://shugo.gg/sitemap-pages.xml"
 OUT = os.path.join(os.path.dirname(__file__), "..", "shugotracker", "data", "skills.json.gz")
 UA = "ShugoTracker skill data (+https://github.com/CynicaGaming/Shugo-Tracker)"
-DELAY_S = 1.0             # well under MetaBot's ~60 requests/minute
-MIN_SKILLS = 200          # fewer than this means the site changed: keep the old file rather than ship a broken one
+DELAY_S = 1.0
+MIN_SKILLS = 300          # fewer than this means the site changed: keep the old file rather than ship a broken one
+CLASSES = {"gladiator": "Gladiator", "templar": "Templar", "assassin": "Assassin", "ranger": "Ranger",
+           "sorcerer": "Sorcerer", "elementalist": "Spiritmaster", "cleric": "Cleric", "chanter": "Chanter",
+           "fighter": "Brawler"}
 
-_RSC = re.compile(r'self\.__next_f\.push\(\[1,"((?:[^"\\]|\\.)*)"\]\)', re.S)
-_LDJSON = re.compile(r'<script[^>]*type="application/ld\+json"[^>]*>(.*?)</script>', re.S)
-_ICON_ID = re.compile(r"/web/aion2/skills/(\d+)\.webp")
+_PAGE = re.compile(r"https://shugo\.gg/skills/([a-z]+)/(\d+)")
+_DAMAGE = re.compile(r"Lv (\d+): (\d+)")
 
 
 def get(url: str) -> str:
@@ -48,123 +49,78 @@ def get(url: str) -> str:
     raise RuntimeError(f"gave up on {url}")
 
 
-def skill_slugs(index_html: str) -> list[str]:
-    seen: dict[str, None] = {}
-    for slug in re.findall(r"/en/aion-2/skills/([a-z0-9-]+)", index_html):
-        seen.setdefault(slug, None)
-    return list(seen)
+def skill_pages(sitemap_xml: str, only: list[str] | None = None) -> list[tuple[str, str]]:
+    """(class slug, skill id) for every skill page the sitemap lists."""
+    seen = dict.fromkeys(_PAGE.findall(sitemap_xml))
+    return [p for p in seen if p[0] in CLASSES and (not only or p[0] in only)]
 
 
-def _flight_text(html: str) -> str:
-    """The page's React Server Components payload, decoded and joined (where the per-level data lives)."""
-    return "".join(json.loads(f'"{m}"') for m in _RSC.findall(html))
+def _text(fragment: str) -> str:
+    return html.unescape(re.sub(r"<[^>]+>", "", fragment.replace("<br>", "\n"))).strip()
 
 
-def _json_array_at(text: str, start: int) -> list:
-    """Parse the JSON array that opens at text[start] ('['), however much follows it."""
-    depth, in_str, esc = 0, False, False
-    for i in range(start, len(text)):
-        c = text[i]
-        if in_str:
-            if esc:
-                esc = False
-            elif c == "\\":
-                esc = True
-            elif c == '"':
-                in_str = False
-        elif c == '"':
-            in_str = True
-        elif c in "[{":
-            depth += 1
-        elif c in "]}":
-            depth -= 1
-            if depth == 0:
-                return json.loads(text[start:i + 1])
-    raise ValueError("unterminated array")
+def _with_damage(text: str, lv1: int, value: int) -> str:
+    """The text with level 1's damage ("159-159", or a 356-1069 range) swapped for this level's."""
+    # shortcut: only the first damage number scales (a chained hit like Whirlwind's Phantom Kick keeps level 1's), as the page has one table
+    def swap(m: re.Match) -> str:
+        lo, hi = int(m.group(1)), int(m.group(2))
+        if lo != lv1:
+            return m.group(0)
+        return f"{value:,}" if hi == lo else f"{value:,}-{round(hi * value / lo):,}"
+    return re.sub(r"(\d+)-(\d+)", swap, text, count=1)
 
 
-def parse_skill_page(html: str, url: str) -> tuple[str, dict] | None:
-    """(skill id, entry) from one MetaBot skill page, or None if it doesn't look like one.
-    The id is the game's skill ID, or "name:<class>:<skill>" for the odd page without an icon to read it from."""
-    sid = name = cls = ""
-    for block in _LDJSON.findall(html):
-        try:
-            d = json.loads(block)
-        except ValueError:
-            continue
-        if d.get("@type") == "BreadcrumbList":
-            crumbs = [it.get("name") or "" for it in d.get("itemListElement") or []]
-            if len(crumbs) >= 2:
-                cls, name = crumbs[-2], crumbs[-1]
-        elif str(d.get("@id") or "").endswith("#entity"):     # the skill itself: its icon is named by its ID
-            m = _ICON_ID.search(str(d.get("image") or ""))
-            sid = m.group(1) if m else sid
-    flight = _flight_text(html)
-    if not sid:
-        m = _ICON_ID.search(html)
-        if m:
-            sid = m.group(1)
-        elif name and cls:                       # no icon on the page, so no ID: the app matches these by name
-            sid = f"name:{cls}:{name}"
-        else:
-            return None
-    at = flight.find('"levels":[')
-    if at < 0 or not name:
+def parse_skill_page(page: str, cls_slug: str) -> dict | None:
+    """One skill page as {name, class, text[per level], cd[], mp[], specs?}, or None if it isn't one.
+    specs: the Specialty options as [skill level that unlocks it, effect]."""
+    body = page[page.find("<h1>"):]
+    name = re.search(r"<h1>(.*?)</h1>", body)
+    paras = re.findall(r"<p>(.*?)</p>", body, re.S)
+    if not name or len(paras) < 3 or name.group(1) == "Skill not found":
         return None
-    levels = sorted(_json_array_at(flight, at + len('"levels":')), key=lambda lv: lv.get("level") or 0)
-    if not levels:
-        return None
-    return sid, {
-        "name": name,
-        "class": cls,
-        "url": url,
-        "text": [(lv.get("text") or "").strip() for lv in levels],
-        "cd": [lv.get("cooldown") or "" for lv in levels],
-        "mp": [lv.get("mp") or "" for lv in levels],
-    }
+    meta, text = _text(paras[1]), _text(paras[2])
+    # the second <p> is the facts line ("learned at level 1, 120 MP, 10s cooldown, instant, ..."); the third the effect
+    cd = (re.search(r"(\d+(?:\.\d+)?s) cooldown", meta) or [None, ""])[1]
+    mp = (re.search(r"(\d+) MP", meta) or [None, ""])[1]
+    table = body.split("<h2>Damage by skill level</h2>", 1)
+    levels = [(int(a), int(b)) for a, b in _DAMAGE.findall(table[1].split("</p>", 1)[0])] if len(table) > 1 else []
+    texts = [_with_damage(text, levels[0][1], v) for _, v in levels] if levels else [text]
+    entry = {"name": _text(name.group(1)), "class": CLASSES[cls_slug], "text": texts,
+             "cd": [cd] * len(texts), "mp": [mp] * len(texts)}
+    specs = body.split("<h2>Specialties</h2>", 1)
+    if len(specs) > 1:
+        items = re.findall(r"<li>Skill level (\d+): (.*?)</li>", specs[1].split("</ul>", 1)[0])
+        if items:
+            entry["specs"] = [[int(lv), _text(t)] for lv, t in items]
+    return entry
 
 
 def write(skills: dict) -> None:
-    data = {"source": "MetaBot.GG", "source_url": INDEX, "skills": dict(sorted(skills.items()))}
-    raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    raw = json.dumps({"skills": dict(sorted(skills.items()))}, ensure_ascii=False, separators=(",", ":")).encode()
     with open(OUT, "wb") as f, gzip.GzipFile(fileobj=f, mode="wb", mtime=0, compresslevel=9) as gz:
         gz.write(raw)
 
 
 def main(argv: list[str]) -> int:
     only = argv[1:]
-    slugs = only or skill_slugs(get(INDEX))
-    print(f"{len(slugs)} skills", file=sys.stderr)
+    pages = skill_pages(get(SITEMAP), only)
+    print(f"{len(pages)} skill pages", file=sys.stderr)
     skills: dict[str, dict] = {}
     failed: list[str] = []
-    for i, slug in enumerate(slugs, 1):
-        url = f"{INDEX}/{slug}"
+    for i, (cls, sid) in enumerate(pages, 1):
+        url = f"https://shugo.gg/skills/{cls}/{sid}"
         try:
-            got = parse_skill_page(get(url), url)
+            entry = parse_skill_page(get(url), cls)
         except Exception as e:  # noqa: BLE001
-            print(f"  {slug}: {e}", file=sys.stderr)
-            got = None
-        if got is None:
-            failed.append(slug)
-        else:
-            sid, entry = got
+            print(f"  {url}: {e}", file=sys.stderr)
+            entry = None
+        if entry:
             skills[sid] = entry
-        if i % 25 == 0:
-            print(f"  {i}/{len(slugs)}", file=sys.stderr)
-        if i < len(slugs):
-            time.sleep(DELAY_S)
-    for slug in list(failed):                     # one more go for any that hit a hiccup
-        time.sleep(DELAY_S * 3)
-        url = f"{INDEX}/{slug}"
-        try:
-            got = parse_skill_page(get(url), url)
-        except Exception as e:  # noqa: BLE001
-            print(f"  {slug} (retry): {e}", file=sys.stderr)
-            continue
-        if got is not None:
-            skills[got[0]] = got[1]
-            failed.remove(slug)
+        else:
+            failed.append(url)
+        if i % 50 == 0:
+            print(f"  {i}/{len(pages)}", file=sys.stderr)
+        time.sleep(DELAY_S)
     if failed:
         print(f"couldn't read {len(failed)}: {', '.join(failed)}", file=sys.stderr)
     if only:

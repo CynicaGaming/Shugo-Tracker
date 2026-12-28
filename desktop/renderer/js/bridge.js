@@ -47,7 +47,7 @@ export function off(event, fn) { listeners[event] = (listeners[event] || []).fil
 
 /** Window controls (Electron only; no-ops in a browser preview). On Android, updates go through the core. */
 export const win = native?.win || {
-  minimize() {}, close() {}, setAlwaysOnTop() {}, popOut() {}, showMain() {}, pickSound: async () => null, lock() {}, clickThrough() {}, popState: async () => [], popClose() {}, popClickThroughOff() {}, readSound: async () => null, setOpacity() {}, relaunchAsAdmin() {}, update: async () => ({ state: "dev" }), onUpdate() {},
+  minimize() {}, close() {}, setAlwaysOnTop() {}, popOut() {}, showMain() {}, pickSound: async () => null, lock() {}, clickThrough() {}, popState: async () => [], popClose() {}, popClickThroughOff() {}, readSound: async () => null, setOpacity() {}, update: async () => ({ state: "dev" }), onUpdate() {},
   ...(window.AndroidCore ? { update: (action) => call("app.update", { action }), onUpdate: (fn) => on("update", fn) } : {}),
 };
 

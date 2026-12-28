@@ -2,6 +2,70 @@
 
 Each release's notes come from its section here (shown in Settings → Updates). Keep each line short.
 
+## 2.12.21
+- Changed: Daevanion board tabs wrap onto a second row on narrow windows and phones, so all seven boards (Marchutan included) stay in view
+
+## 2.12.20
+- Changed: mana stones and theostones show in their grade's colour
+
+## 2.12.19
+- Added: skill tooltips list the skill's Specialty options, dimmed until the skill level unlocks them
+
+## 2.12.18
+- Added: Brawler skill descriptions
+- Changed: every class's skill descriptions are now from Shugo.GG
+
+## 2.12.17
+- Removed: hover text on server rows that repeated what's already shown (status, faction, population, queue)
+
+## 2.12.16
+- Changed: the wings' Owned Effect no longer says "+0"; enhanced wings read "+N Name" like other gear
+
+## 2.12.15
+- Changed: your wings moved from Cosmetics to the end of Equipment, with a tooltip showing what they give when equipped and owned at their level
+- Changed: when the Server column doesn't fit (on Android, or a narrow window), the server and region show under each name
+- Changed: Philosopher's Stone lines always come last in an item's stats
+- Removed: the Area column and Name This Area
+- Fixed: the menu under your picture opened off to the left once you had more than one character (very noticeable on Android)
+
+## 2.12.14
+- Fixed (Android): the keyboard no longer closes after every letter while you type a search
+
+## 2.12.13
+- Added (Android): pinch to zoom the Daevanion board
+- Fixed (Android): swiping on the Daevanion board now scrolls the page when it isn't zoomed in
+
+## 2.12.12
+- Changed: the Daevanion board's tiles come with the app instead of NCSOFT's website, so a change to their site can't break the board
+- Changed: item and skill icons are kept once they've been seen (on Windows, in the cache folder next to the app), so they load instantly, offline too
+
+## 2.12.11
+- Changed: on the Daevanion board, the mouse wheel only zooms over the board itself; beside it, it scrolls the page
+- Added: an X on the right of the open Search Nodes box clears the search and folds it
+- Fixed: the zoom + and − icons sat slightly off centre
+
+## 2.12.10
+- Added: zoom on the Daevanion board: + / − buttons and a slider on its right edge, the mouse wheel zooms around the pointer, and you drag to move around when zoomed in. The zoom stays while you switch boards
+- Changed: the board sits on its own lit panel, and Search Nodes folds into a spyglass in the panel's corner (Escape clears and folds it)
+
+## 2.12.9
+- Changed: the Daevanion board now uses the game's own images: each node shows its grade's tile, closed or opened, the centre shows your class's start tile, and skill nodes show the skill's icon (dimmed until opened)
+
+## 2.12.8
+- Added: Search Nodes on the Daevanion board: type a skill or stat and every matching node glows and blinks, with a count beside the box. The search stays while you switch boards
+
+## 2.12.7
+- Fixed: if a failed update download couldn't be cleaned up (antivirus holding the file), Settings stayed on "Downloading"; it now shows the error and lets you try again
+- Tests: every release now passes a click-through of the real app (search, profiles, favorites, Nearby counts, pop-outs, PVP, Server Status, settings, the core restarting), plus tests for the updater and every request the window sends to the core. Live NCSOFT checks only warn, so an outage can't block a release
+
+## 2.12.6
+- Fixed: the Nearby and Recent counts under the Nearby tab now update live, instead of only when you switch tabs
+
+## 2.12.5
+- Nearby no longer restarts the whole app as administrator: Windows asks to run one small capture helper instead, and the window keeps normal rights. Declined? The Nearby tab's Try Again asks again. Ticking "Run as administrator" on the exe is no longer needed
+- If the app's background core ever stops, it restarts on its own and the window picks up where it was, instead of leaving searches spinning
+- Security: the app's windows only trust the app's own page files, and links in Announcements and Patch Notes open only if they're web addresses
+
 ## 2.12.4
 - Fixed: an update download that hits a full disk or a locked file now stops with an error (and removes the partial file) instead of hanging on "Downloading"
 - Fixed: Nearby no longer keeps the traffic state of every connection the game ever opened; long sessions with many channel changes stay lean

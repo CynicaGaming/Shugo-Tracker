@@ -55,7 +55,12 @@ const W = 560, H = 720;
   await page.hover(".stile").catch(() => {});
   await shot("profile-skills-tip", 900);
   await page.click(".ptabs .tab:nth-child(3)");
-  await shot("profile-daevanion", 1500);
+  await page.click(".btabs .tab:has-text('Ariel')").catch(() => {});
+  await page.waitForSelector(".board .node.tiled", { timeout: 20000 });
+  await page.click(".bfind .bspy");                        // Search Nodes, mid-search: the matches glow
+  await page.fill(".bfind input", "Accuracy");
+  await shot("profile-daevanion", 2500);
+  await page.press(".bfind input", "Escape");
   await page.click(".tab.back");
 
   // Nearby and Recent (demo players)
@@ -67,5 +72,12 @@ const W = 560, H = 720;
   await page.waitForTimeout(3000);
   await page.click(".seg.subtabs button:has-text('Recent')");
   await shot("recent", 1500);
+
+  // PVP log and Server Status
+  await page.click(".tabs .tab:has-text('PVP')");
+  await shot("pvp", 1500);
+  await page.click(".titlebar .st-logo");
+  await page.waitForSelector(".st-row", { timeout: 20000 });
+  await shot("status", 1500);
   await app.close();
 })().catch((e) => { console.error(e); process.exit(1); });
