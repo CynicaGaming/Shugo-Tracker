@@ -1,8 +1,5 @@
-"""Skill descriptions bundled with the app (shugotracker/data/skills.json.gz, made by tools/fetch_skills.py).
-
-The text comes from MetaBot.GG, which reads it from the AION 2 Global client. Their terms let apps show it as long
-as each skill credits MetaBot.GG with a link to the page it came from, so every entry keeps that page's URL and
-the Skills tab opens it on click.
+"""Skill descriptions bundled with the app (shugotracker/data/skills.json.gz): the app's own data, read by the
+game's skill ID (the same one NCSOFT's character API returns), else by class + name. Rebuilt from Shugo.GG with tools/fetch_skills.py after a patch.
 """
 from __future__ import annotations
 
@@ -48,8 +45,8 @@ class SkillText:
     max_level: int
     cooldown: str
     mp: str
-    url: str
     spans: list[tuple[int, int]] = field(default_factory=list)   # (start, end) of the numbers to highlight
+    specialties: list[tuple[int, str]] = field(default_factory=list)   # (skill level that unlocks it, effect)
 
 # A number as the game writes it: 1,234 / 12.5% / a range like 170–187
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?(?:\s*[–~]\s*\d[\d,]*(?:\.\d+)?)?%?")
@@ -72,7 +69,7 @@ def _find(skill_id: int, name: str, cls: str) -> dict | None:
         return skills[str(skill_id)]
     if not name:
         return None
-    if cls and f"name:{cls}:{name}" in skills:            # entries MetaBot had no ID for
+    if cls and f"name:{cls}:{name}" in skills:            # entries with no skill ID
         return skills[f"name:{cls}:{name}"]
     return None
 
@@ -87,8 +84,9 @@ def describe(skill_id: int, level: int, name: str = "", cls: str = "") -> SkillT
     i = max(1, min(int(level or 1), len(texts))) - 1
     pick = lambda key: ((e.get(key) or [""] * len(texts)) + [""] * len(texts))[i] or ""  # noqa: E731
     return SkillText(name=e.get("name") or "", text=texts[i], level=i + 1, max_level=len(texts),
-                     cooldown=str(pick("cd")), mp=str(pick("mp")), url=e.get("url") or "",
-                     spans=scaling_spans(texts, i))
+                     cooldown=str(pick("cd")), mp=str(pick("mp")),
+                     spans=scaling_spans(texts, i),
+                     specialties=[(int(lv), str(t)) for lv, t in e.get("specs") or []])
 
 
 def count() -> int:

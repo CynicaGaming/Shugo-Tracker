@@ -9,7 +9,6 @@ contextBridge.exposeInMainWorld("shugo", {
     close: () => ipcRenderer.invoke("win", "close"),
     setAlwaysOnTop: (on) => ipcRenderer.invoke("win", "alwaysOnTop", on),
     setOpacity: (v) => ipcRenderer.invoke("win", "opacity", v),
-    relaunchAsAdmin: () => ipcRenderer.invoke("win", "relaunchAsAdmin"),
     popOut: (kind) => ipcRenderer.invoke("win", "popOut", kind),
     pickSound: () => ipcRenderer.invoke("win", "pickSound"),
     lock: (on) => ipcRenderer.invoke("win", "lock", on),

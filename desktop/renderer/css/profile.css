@@ -68,7 +68,6 @@
 .itip .stones { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; font-size: 12px; }
 .itip .stones span { display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; }
 .itip .stones img { width: 15px; height: 15px; }
-.itip .good { color: #6fd38a; }
 .itip .faint { color: var(--faint); }
 .itip .theo { color: var(--text-2); font-size: 12px; }
 .itip .setname { color: #3fbf8a; font-weight: 700; }
@@ -128,10 +127,32 @@
 .stip .rows { padding: 6px 12px 8px; border-top: 1px solid var(--line-2); }
 
 /* ───── Daevanion: board tabs and framed node tiles ───── */
-.btabs { display: flex; gap: 2px; overflow-x: auto; margin: 4px -4px 8px; border-bottom: 1px solid var(--line); }
+.btabs { display: flex; flex-wrap: wrap; gap: 2px; margin: 4px -4px 8px; border-bottom: 1px solid var(--line); }
 .btabs .tab { height: 34px; flex: 1; justify-content: center; flex-direction: column; gap: 0; padding: 0 6px; }
 .btabs .tab small { font-size: 10.5px; color: var(--faint); }
 .btabs .tab.on small { color: var(--gold); }
+.bpanel { position: relative; width: 100%; box-sizing: border-box; padding: 12px 42px; border-radius: 8px; border: 1px solid rgba(150, 175, 215, 0.14);
+  background: radial-gradient(ellipse 75% 65% at 50% 45%, #22324a 0%, #172235 45%, #0f1622 78%, #0b1019 100%);
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+.bview { position: relative; overflow: hidden; touch-action: none; }
+.bpanel.zoomed .bview { cursor: grab; }
+.bview.panning { cursor: grabbing; }
+.bview.panning .node { pointer-events: none; }
+/* zoom: + / slider / − on the right edge */
+.bzoom { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 3; }
+.bzoom .iconbtn { width: 26px; height: 26px; padding: 0; border-radius: 50%; background: rgba(10, 14, 20, 0.75); border: 1px solid rgba(150, 175, 215, 0.18); }
+.bzoom .iconbtn svg { width: 14px; height: 14px; }
+.bzslider { writing-mode: vertical-lr; direction: rtl; width: 18px; height: 110px; margin: 0; accent-color: var(--gold-2); cursor: pointer; }
+/* Search Nodes: a spyglass in the corner that opens into a box */
+.bfind { position: absolute; left: 7px; top: 7px; z-index: 3; display: flex; align-items: center; height: 28px; border-radius: 999px;
+  background: rgba(10, 14, 20, 0.85); border: 1px solid rgba(150, 175, 215, 0.18); }
+.bfind .bspy { width: 26px; height: 26px; padding: 0; border-radius: 50%; }
+.bfind .bspy svg { width: 14px; height: 14px; }
+.bfind input { width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text); font-size: 12.5px; transition: width 0.15s ease; }
+.bfind.open input { width: 150px; padding-right: 6px; }
+.bfind:not(.open) .bhits, .bfind:not(.open) .bclear { display: none; }
+.bfind .bclear { width: 24px; height: 24px; padding: 0; margin-right: 2px; border-radius: 50%; }
+.bfind .bclear svg { width: 12px; height: 12px; }
 .board { position: relative; margin: 0 auto; }
 .node {
   --g: #8d8a7c; position: absolute; border-radius: 4px; cursor: default;
@@ -153,6 +174,20 @@
   box-shadow: inset 0 0 0 2px var(--gold); }
 .node.start::after { inset: 30%; border-radius: 50%; background: radial-gradient(circle, #f2d488, #b98a2c); opacity: 1; box-shadow: none; }
 .node:hover { outline: 1px solid var(--cyan); outline-offset: 1px; }
+/* The game's tiles (profile.js tileOf); the drawn look above stays for anything without one */
+.node.tiled, .node.tiled.open, .node.tiled.closed, .node.tiled.start { background: var(--tile) center / 100% 100% no-repeat, #15181d; box-shadow: none; border-radius: 3px; }
+.node.tiled::after { display: none; }
+.node .sicon { position: absolute; inset: 13%; width: 74%; height: 74%; border-radius: 3px; object-fit: cover; pointer-events: none; }
+.node.closed .sicon { filter: grayscale(0.65) brightness(0.45); }
+/* Search Nodes: matches glow and blink */
+.bhits { font-size: 11.5px; color: var(--gold); white-space: nowrap; }
+.bhits:not(:empty) { padding-right: 8px; }
+.node.hit { z-index: 2; outline: 2px solid #ffe9a8; outline-offset: 1px; animation: nodeblink 0.9s ease-in-out infinite; }
+@keyframes nodeblink {
+  0%, 100% { filter: brightness(1.7); box-shadow: 0 0 6px 2px #ffe9a8, 0 0 14px 4px color-mix(in srgb, var(--g) 70%, #ffd36b); }
+  50% { filter: brightness(1); box-shadow: 0 0 2px 0 #ffe9a8; outline-color: rgba(255, 233, 168, 0.25); }
+}
+@media (prefers-reduced-motion: reduce) { .node.hit { animation: none; filter: brightness(1.5); box-shadow: 0 0 8px 3px #ffe9a8; } }
 /* Board Effect: skills, then stats, as the game lists them */
 .fxlist { padding: 4px 10px 8px; }
 .fxlist div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 12.5px; color: var(--text); }
@@ -208,3 +243,8 @@
 .tipseg button { flex: 1 1 0; min-width: 0; height: 30px; border: 0; border-radius: 5px; background: none; color: var(--dim);
   font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tipseg button.on { color: var(--gold); background: linear-gradient(180deg, #232c3d, #1a2130); }
+.stip .specs { padding: 6px 12px 10px; border-top: 1px solid var(--line-2); font-size: 12px; line-height: 1.45; }
+.stip .specs .lbl { color: var(--dim); font-size: 11px; margin-bottom: 3px; }
+.stip .specs .sp { display: flex; gap: 8px; color: var(--text); }
+.stip .specs .sp .lv { flex: none; width: 34px; color: var(--gold); }
+.stip .specs .sp.locked { opacity: .45; }

@@ -46,6 +46,7 @@ export const ICONS = {
   search: P('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
   close: P('<path d="M6 6l12 12M18 6 6 18"/>'),
   min: P('<path d="M6 12h12"/>'),
+  plus: P('<path d="M12 6v12M6 12h12"/>'),
   pin: P('<path d="M9 4h6l-1 5 3 3v2H7v-2l3-3z"/><path d="M12 14v6"/>'),
   person: P('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'),
   back: P('<path d="M15 18l-6-6 6-6"/>'),
@@ -73,10 +74,10 @@ export const LOGO = `<svg viewBox="0 0 32 32"><defs><linearGradient id="lg" x1="
 /** Lay out the table columns for a list `width` px wide. */
 const SPEC = [["name", 130, 1e6, 3, "w", 0], ["legion", 56, 170, 2, "w", 2], ["class", 70, 112, 1, "w", 3],
   ["level", 24, 24, 0, "e", 0], ["server", 90, 200, 2, "w", 1], ["gs", 44, 52, 0, "e", 0], ["cp", 60, 72, 0, "e", 0],
-  ["seen", 76, 96, 0, "w", 2], ["area", 60, 130, 1, "w", 2]];
-export const COL_LABELS = { name: "Name", legion: "Legion", class: "Class", level: "Lv", server: "Server", gs: "GS", cp: "CP", seen: "Last Seen", area: "Area" };
+  ["seen", 76, 96, 0, "w", 2]];
+export const COL_LABELS = { name: "Name", legion: "Legion", class: "Class", level: "Lv", server: "Server", gs: "GS", cp: "CP", seen: "Last Seen" };
 export const COL_MENU = { ...COL_LABELS, level: "Level", gs: "Gear Score", cp: "Combat Power" };
-export const DEFAULT_COLUMNS = ["legion", "class", "level", "server", "gs", "cp", "seen", "area"];
+export const DEFAULT_COLUMNS = ["legion", "class", "level", "server", "gs", "cp", "seen"];
 /** widths: columns you've sized by hand (by key) keep that width; Name and the rest share what's left. */
 export const COL_GAP = 10;
 export const COL_MIN = 24;

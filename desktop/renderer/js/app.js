@@ -242,8 +242,7 @@ function openFoe(id) {
   render();
 }
 async function enableNearby() {
-  S.nearby = await call("nearby.enable", { on: true });
-  if (S.nearby.state === "no_admin") win.relaunchAsAdmin();
+  S.nearby = await call("nearby.enable", { on: true });       // (Windows asks for permission: see capturehelper.py)
   render();
 }
 function openFinder(slot) {
@@ -294,6 +293,9 @@ const searchInput = h("input", { placeholder: "Search a character name", spellch
     else if (kw.length >= 2) searchInput._t = setTimeout(() => runSearch(kw), 350);
   },
   onKeydown: (e) => { if (e.key === "Enter" && !S.favOnly) runSearch(searchInput.value.trim(), true); } });
+
+// Kept in the page across redraws while it's shown: taking it out, even for a moment, closes a phone's keyboard.
+const searchBox = h("div.searchbox", {}, icon("search"), searchInput);
 
 /** The star in the search box: only your favorites (what's typed narrows them by name). */
 function favButton() {
@@ -366,23 +368,24 @@ on("card", (c) => {
   if (hudOn()) hudSoon();
 });
 
-let askedAdmin = false;
 on("game", (d) => { S.game = !!d.running; if (POP) render(); else paintTitlebar(); });
 
 on("nearby", (d) => {
   if (!POP) nearbyChanged(d, S.cfg);                    // (the enemy alert: the main window plays it, once)
   const toggled = d.enabled !== S.nearby.enabled;
   S.nearby = d;
-  // Nearby is on but this copy isn't administrator (a normal start): restart as administrator once, like
-  // turning it on does. Declined: the Nearby tab offers the button.
-  if (d.enabled && d.state === "no_admin" && !askedAdmin && !S.demo && !POP) { askedAdmin = true; win.relaunchAsAdmin(); }
   if (toggled && S.screen === "list") { render(); return; }      // filters and headers come and go with it
   for (const r of [...d.rows, ...d.recent]) S.chars.set(r.char.key, r.char);
   if (hudOn()) { hudSoon(); return; }
   if (POP === "pvp") { pvpHud?.paint(); return; }
   if (S.screen === "list") paintTitlebar();
-  if (S.mode === "nearby" || S.mode === "recent") { list.render(); paintFooter(); }
+  if (S.mode === "nearby" || S.mode === "recent") { list.render(); paintFooter(); paintSubtabs(); }
 });
+/** The Nearby / Recent counts under the tabs: kept current between full redraws, like the tab's own count. */
+function paintSubtabs() {
+  for (const el of document.querySelectorAll(".subtabs [data-sub]"))
+    el.textContent = el.dataset.sub === "recent" ? S.nearby.recent.length : S.nearby.rows.length;
+}
 
 function filtersBar() {
   const box = h("div.filters");
@@ -472,17 +475,12 @@ function visible() {
   const grouped = S.mode === "nearby" || S.mode === "recent";
   const sideOf = grouped ? groupsOf(S.mode === "recent" ? S.nearby.recent : S.nearby.rows) : null;
   const when = S.mode === "recent" ? Object.fromEntries(S.nearby.recent.map((r) => [r.char.key, r.seen])) : null;
-  if (key === "area" && S.mode === "recent") {           // by area name (unknown last), sides still grouped
-    const of = Object.fromEntries(S.nearby.recent.map((r) => [r.char.key, areaName(r.area)]));
-    const byArea = [...out].sort((a, b) => (!of[a.key] - !of[b.key]) || (of[a.key] || "").localeCompare(of[b.key] || "") * (rev ? -1 : 1));
-    return sortChars(byArea, "none", false, sideOf);
-  }
   return sortChars(out, key, rev, sideOf, when);
 }
 
 function columns() {
   const cols = (S.cfg.columns || DEFAULT_COLUMNS).filter((k) => COL_LABELS[k]);
-  return S.mode === "recent" ? cols : cols.filter((k) => k !== "seen" && k !== "area");
+  return S.mode === "recent" ? cols : cols.filter((k) => k !== "seen");
 }
 
 const list = (() => {
@@ -604,11 +602,20 @@ const list = (() => {
   function rowFor(c, y, ctx) {
     const side = ctx.side.get(c.name), r = ctx.recent?.get(c.key), here = ctx.here?.has(c.key);
     const sig = [c.name, c.class_name, c.level, c.legion, c.server_name, c.region, c.race, c.portrait, c.status,
-      c.gear_score, c.combat_power, ctx.fav.has(c.key), side, ctx.race[side], r && ago(r.seen), r?.fought, here, r && areaName(r.area)].join("|");
+      c.gear_score, c.combat_power, ctx.fav.has(c.key), side, ctx.race[side], r && ago(r.seen), r?.fought, here].join("|");
     let m = made.get(c.key);
     if (!m || m.sig !== sig) { m = { el: rowEl(c, side, ctx, r, here), sig }; made.set(c.key, m); }
     m.el.style.top = `${y}px`;
     return m.el;
+  }
+
+  // When the Server column doesn't fit (a phone) or is hidden, the server and region go under the name instead,
+  // so players who share a name can still be told apart.
+  function nameLines(c) {
+    const dot = h("span.faction", { style: { background: factionColor(c.race) } });
+    if (layout.spans.server || !c.server_name) return [h("span", {}, c.name), dot];
+    return [h("span.two", {}, h("span.top", {}, h("span", {}, c.name), dot),
+      h("span.sub", {}, `${c.server_name} · ${REGION_NAMES[c.region] || c.region}`))];
   }
 
   function cell(k, c, r, here) {
@@ -624,7 +631,7 @@ const list = (() => {
           h("span.badge", { style: { color: col, boxShadow: `inset 0 0 0 1px ${col}33` } },
             c.portrait ? h("img", { src: c.portrait, loading: "lazy", onError: (e) => e.target.replaceWith((c.class_name || "?")[0]) })
               : (c.class_name || "?")[0]),
-          h("span", {}, c.name), h("span.faction", { style: { background: factionColor(c.race) } }));
+          ...nameLines(c));
       }
       case "legion": return h("div.c.dim", { style }, h("span", {}, c.legion || ""));
       case "class": return h("div.c", { style: { ...style, color: CLASS_COLORS[c.class_name] || "var(--dim)" } }, h("span", {}, c.class_name || ""));
@@ -632,8 +639,6 @@ const list = (() => {
       case "server": return h("div.c.dim", { style }, h("span", {}, `${c.server_name} · ${REGION_NAMES[c.region] || c.region}`));
       case "gs": return num(c.gear_score);
       case "cp": return num(c.combat_power, "cp");
-      case "area":
-        return h("div.c.dim", { style }, h("span", {}, areaName(r?.area)));
       case "seen":
         return h("div.c", { style: { ...style, color: here ? "var(--green)" : "var(--dim)" } },
           r?.fought ? h("span.fought", {}, "⚔") : null, h("span", {}, here ? "Here Now" : r ? ago(r.seen) : ""));
@@ -682,12 +687,12 @@ const list = (() => {
     else if (S.mode === "recent") t = S.nearby.recent.length ? "No Results" : "No Recent Players";
     else if (S.nearby.state === "no_admin") {
       return h("div.empty", { style: { position: "absolute", left: 0, right: 0, top: "40px" } }, h("div", {},
-        h("b", {}, "Nearby Needs Administrator"),
+        h("b", {}, "Nearby Needs Permission"),
         h("div", { style: { margin: "0 auto 14px" } }, "Windows only lets administrators read the game's traffic."),
-        h("button.btn.gold", { onClick: () => win.relaunchAsAdmin() }, "Restart as Administrator")));
+        h("button.btn.gold", { onClick: () => enableNearby() }, "Try Again")));
     }
     else t = { waiting: "Waiting for AION 2", starting: "Starting…", error: "Nearby Stopped", capturing: S.nearby.rows.length ? "No Results" : "No Players Nearby" }[S.nearby.state] || "";
-    if (S.nearby.state === "error" && S.mode === "nearby") sub = S.nearby.detail || "";
+    if (["error", "starting"].includes(S.nearby.state) && S.mode === "nearby") sub = S.nearby.detail || "";
     return h("div.empty", { style: { position: "absolute", left: 0, right: 0, top: "40px" } }, h("div", {}, h("b", {}, t), sub));
   }
 
@@ -741,7 +746,7 @@ function setSort(k) {
 function columnsMenu(x, y) {
   const cols = S.cfg.columns || DEFAULT_COLUMNS;
   // only the columns this tab has: Last Seen and Area belong to Recent
-  const here = DEFAULT_COLUMNS.filter((k) => S.mode === "recent" || (k !== "seen" && k !== "area"));
+  const here = DEFAULT_COLUMNS.filter((k) => S.mode === "recent" || k !== "seen");
   const items = here.map((k) => ({ label: COL_MENU[k], check: cols.includes(k),
     onClick: () => { track("columns"); save("columns", cols.includes(k) ? cols.filter((c) => c !== k) : DEFAULT_COLUMNS.filter((c) => c === k || cols.includes(c))); list.render(); } }));
   items.push("-", { label: "Reset Columns", onClick: () => { save("columns", [...DEFAULT_COLUMNS]); save("col_widths", {}); list.render(); } });
@@ -759,7 +764,6 @@ app.toggleFavorite = toggleFavorite;
 function rowMenu(c, x, y) {
   const fav = S.favorites.some((f) => f.key === c.key);
   const known = !!c.char_id;
-  const area = S.mode === "recent" ? S.nearby.recent.find((r) => r.char.key === c.key)?.area : null;
   const items = [
     { label: "View Profile", disabled: !known, onClick: () => openProfile(c) },
     { label: fav ? "Remove from Favorites" : "Add to Favorites", disabled: !known, onClick: () => toggleFavorite(c) },
@@ -770,32 +774,8 @@ function rowMenu(c, x, y) {
       onClick: () => setMy("my.set", { key: c.key, slot: i }) })) },
   ];
   if (S.mode === "nearby" && S.nearby.rows.length) items.push("-", { label: "Clear Nearby", onClick: () => call("nearby.clear", { which: "nearby" }) });
-  if (area != null) items.push("-", { label: `Name This Area (${areaName(area)})…`, onClick: () => nameArea(area) });
   if (S.mode === "recent" && S.nearby.recent.length) items.push("-", { label: "Clear Recent", onClick: () => call("nearby.clear", { which: "recent" }) });
   showMenu(items, x, y);
-}
-
-/* ───── areas: the game only sends a map number; you name them as you go (kept in your settings) ───── */
-function areaName(id) {
-  if (id == null) return "";
-  return (S.cfg.area_names || {})[id] || `Map ${id}`;
-}
-function nameArea(id) {
-  const input = h("input.areainput", { value: (S.cfg.area_names || {})[id] || "", placeholder: `Map ${id}`, spellcheck: "false" });
-  const done = (ok) => {
-    if (ok) {
-      const names = { ...(S.cfg.area_names || {}) }, v = input.value.trim();
-      if (v) names[id] = v; else delete names[id];
-      save("area_names", names);
-    }
-    box.remove(); list.render();
-  };
-  input.addEventListener("keydown", (e) => { if (e.key === "Enter") done(true); if (e.key === "Escape") done(false); });
-  const box = h("div.askbox", {}, h("div.askcard", {}, h("b", {}, `Name Map ${id}`), input,
-    h("div.askbtns", {}, h("button.btn", { onClick: () => done(false) }, "Cancel"), h("button.btn.gold", { onClick: () => done(true) }, "Save"))));
-  box.addEventListener("mousedown", (e) => { if (e.target === box) done(false); });
-  document.body.append(box);
-  setTimeout(() => input.focus(), 0);
 }
 
 list.box.addEventListener("contextmenu", (e) => {
@@ -967,7 +947,7 @@ function hudBody() {
   const nb = S.nearby;
   const note = (title, button) => box.append(h("div.hudnote", {}, h("b", {}, title), button || null));
   if (!nb.enabled) { note("Nearby Is Off", h("button.btn.gold", { onClick: () => enableNearby() }, "Turn On")); return box; }
-  if (nb.state === "no_admin") { note("Needs Administrator", h("button.btn.gold", { onClick: () => win.relaunchAsAdmin() }, "Restart as Administrator")); return box; }
+  if (nb.state === "no_admin") { note("Needs Permission", h("button.btn.gold", { onClick: () => enableNearby() }, "Try Again")); return box; }
   if (nb.state === "waiting" || nb.state === "starting") { note(nb.state === "waiting" ? "Waiting for AION 2" : "Starting…"); return box; }
   if (nb.state === "error") { note("Nearby Stopped"); return box; }
   const cols = hudCols();
@@ -1025,8 +1005,9 @@ function render() {
     return;
   }
   paintTitlebar();
-  clear(view);
-  if (LIST_POP && popPanel) view.append(popSettings());
+  for (const c of [...view.children]) if (c !== searchBox) c.remove();      // (the search box stays: see searchBox)
+  if (LIST_POP && popPanel) view.insertBefore(popSettings(), view.firstChild);
+  let searching = false;
   if (S.screen === "profile" && profile) view.append(profile.el);
   else if (S.screen === "settings" && settings) view.append(settings.el);
   else if (S.screen === "about" && about) view.append(about.el);
@@ -1041,10 +1022,15 @@ function render() {
     statusView.paint();
     view.append(statusView.el);
   } else {
-    if (S.mode === "search" || S.mode === "favorites") view.append(h("div.searchbox", {}, icon("search"), searchInput, MOBILE && !S.favorites.length ? null : favButton()));
+    if (S.mode === "search" || S.mode === "favorites") {
+      searching = true;
+      searchBox.querySelector(".favonly")?.remove();
+      if (!MOBILE || S.favorites.length) searchBox.append(favButton());
+      if (searchBox.parentNode !== view) view.append(searchBox);
+    }
     if ((S.mode === "nearby" || S.mode === "recent") && S.nearby.enabled) {
       const seg = (mode, label, n) => h("button", { class: S.mode === mode ? "on" : "", onClick: () => setMode(mode),
-        onContextmenu: (e) => { e.preventDefault(); tabMenu([mode], e.clientX, e.clientY); } }, label, h("span.count", {}, n));
+        onContextmenu: (e) => { e.preventDefault(); tabMenu([mode], e.clientX, e.clientY); } }, label, h("span.count", { "data-sub": mode }, n));
       view.append(h("div.seg.subtabs", {}, seg("nearby", "Nearby", S.nearby.rows.length), seg("recent", "Recent", S.nearby.recent.length)));
     }
     if (S.mode !== "nearby" || S.nearby.enabled) view.append(filtersBar());
@@ -1054,6 +1040,7 @@ function render() {
     list.render();
     if ((S.mode === "search" || S.mode === "favorites") && !MOBILE) setTimeout(() => searchInput.focus(), 0);   // (a phone would pop its keyboard)
   }
+  if (!searching) searchBox.remove();
   paintFooter();
 }
 app.render = render;
@@ -1128,9 +1115,6 @@ window.__shugoBack = () => {
   if (tab === "status" && !POP) S.mode = "status";
   if (!POP) win.setAlwaysOnTop(S.cfg.always_on_top !== false);   // (a pop-out has its own, set by the window)
   paintClock();
-  if (Array.isArray(S.cfg.columns) && !S.cfg.columns.includes("area") && !S.cfg.area_column_added && !POP) {
-    save("columns", [...S.cfg.columns, "area"]); save("area_column_added", true);   // (new in 2.6.2: shown once)
-  }
   const q = new URLSearchParams(location.search).get("q");
   if (!POP && !q && !tab && !S.my.slots.some(Boolean) && !S.cfg.setup_done && !S.demo) openFinder(0);   // first start: find yourself
   else render();

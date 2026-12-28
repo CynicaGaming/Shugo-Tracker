@@ -253,16 +253,17 @@ export class ProfileView {
     const col = (title, slots) => {
       const c = h("div", {}, h("div.bar", {}, title));
       for (const s of slots) {
-        const it = p.gear[s];
+        const it = s === "Wings" ? p.wing : p.gear[s];
         const row = h("div.slot", {}, this.tile(it),
           h("div.txt", {}, it ? h("div.n", { style: { color: gradeColor(it.grade) } }, it.name) : h("div.n", { style: { color: "var(--faint)" } }, slotName(s)),
             it ? h("div.s", {}, `${slotName(s)} · ${it.grade}`) : null));
         if (it?.slot_pos) this.itemHover(row, it);
+        else if (s === "Wings" && it) this.wingHover(row, it, p.wing_stats);
         c.append(row);
       }
       return c;
     };
-    out.append(h("div.gear", {}, col("Equipment", GEAR_MAIN), col("Accessories", GEAR_ACC)));
+    out.append(h("div.gear", {}, col("Equipment", [...GEAR_MAIN, "Wings"]), col("Accessories", GEAR_ACC)));
     const arcana = GEAR_ARCANA.map((s) => p.gear[s]).filter(Boolean);
     if (arcana.length) {
       const row = h("div.arcana");
@@ -408,7 +409,27 @@ export class ProfileView {
     const draw = (d) => {
       clear(area);
       if (!d) { area.append(h("div.empty", {}, "Couldn't load this board")); return; }
-      area.append(boardEl(d, (el, n) => this.skillHover(el, () => this.skillNamed(n.effects[0] || n.name))));
+      const skillOf = (n) => this.skillNamed(n.effects[0] || n.name);
+      this.boardView ||= { zoom: 1 };                                     // (zoom kept while switching boards)
+      const board = boardEl(d, (el, n) => this.skillHover(el, () => skillOf(n)), { cls: p.class_name || this.c.class_name, skillIcon: (n) => skillOf(n)?.icon, view: this.boardView });
+      // Search: matching nodes glow and blink; the query stays while you switch boards.
+      // Search: a spyglass in the panel's corner opens the box; matching nodes glow and blink. The query stays
+      // while you switch boards; Escape (or emptying it and clicking away) folds it back.
+      const count = h("span.bhits");
+      const input = h("input", { placeholder: "Search Nodes", value: this.boardQuery || "", spellcheck: "false",
+        onInput: (e) => { this.boardQuery = e.target.value; find(); },
+        onKeydown: (e) => { if (e.key === "Escape") { this.boardQuery = ""; input.value = ""; find(); fold(false); } },
+        onBlur: () => { if (!this.boardQuery) fold(false); } });
+      const finder = h("div.bfind", {},
+        h("button.iconbtn.bspy", { title: "Search Nodes", html: ICONS.search, onClick: () => { const open = !finder.classList.contains("open"); fold(open); if (open) input.focus(); } }),
+        input, count,
+        h("button.iconbtn.bclear", { title: "Clear Search", html: ICONS.close, onClick: () => { this.boardQuery = ""; input.value = ""; find(); fold(false); } }));
+      const fold = (open) => finder.classList.toggle("open", open);
+      const find = () => { const n = board.find(this.boardQuery || ""); count.textContent = this.boardQuery ? `${n} ${n === 1 ? "Node" : "Nodes"}` : ""; };
+      board.append(finder);
+      area.append(board);
+      fold(!!this.boardQuery);
+      find();
       // Board Effect, like the game's: what the opened nodes add to skills, then to stats ("Pummel +1").
       const list = (title, lines, cls) => {
         if (!lines.length) return;
@@ -442,8 +463,7 @@ export class ProfileView {
     const item = (it, label) => h("div.slot", {}, this.tile(it),
       h("div.txt", {}, h("div.n", { style: { color: gradeColor(it.grade) } }, it.name),
         h("div.s", {}, [label, it.grade, it.level ? `Lv ${it.level}` : ""].filter(Boolean).join(" · "))));
-    const wings = [[p.wing, "Wings"], [p.wing_skin, "Wing Appearance"]].filter(([it]) => it);
-    if (wings.length) out.append(h("div.bar", {}, "Wings"), h("div.cgrid", {}, wings.map(([it, l]) => item(it, l))));
+    if (p.wing_skin) out.append(h("div.bar", {}, "Wing Appearance"), h("div.cgrid", {}, item(p.wing_skin, "Wing Appearance")));   // (the wings themselves: Gear)
     if (p.pet) out.append(h("div.bar", {}, "Pet"), h("div.cgrid", {}, item(p.pet, "Pet")));
     if (p.skins?.length) out.append(h("div.bar", {}, "Closet", h("span.extra", {}, `${p.skins.length} items`)),
       h("div.cgrid", {}, p.skins.map((it) => item(it, slotName(it.slot)))));
@@ -464,6 +484,14 @@ export class ProfileView {
     el.addEventListener("mouseenter", show);
     el.addEventListener("click", show);                  // (a click shows it too, e.g. after the tip was dismissed)
     el.addEventListener("mouseleave", () => { el._hover = false; hideTip(); });
+  }
+
+  /** Wings: no item detail from NCSOFT, so the tooltip shows the bundled stats (wingdata.py). Tap on a phone. */
+  wingHover(el, it, ws) {
+    const show = (e) => showTip(wingTip(it, ws), e.clientX, e.clientY);
+    el.addEventListener("mouseenter", show);
+    el.addEventListener("click", show);                  // (a phone's tap)
+    el.addEventListener("mouseleave", () => hideTip());
   }
 
   /** The character's skill called `name` ("Skill Level Up - Annihilate", "Annihilate +1" and "Annihilate" all work). */
@@ -498,6 +526,19 @@ export class ProfileView {
 
 const GRADE_HEAD = { Common: "#34373e", Rare: "#1e3d27", Legend: "#1b3350", Unique: "#4a3a16", Epic: "#4a2814", Special: "#163f3c", Mythic: "#4a1a2c" };
 
+
+/** The wings' tooltip: the item card's head, then what they give worn and owned. */
+function wingTip(it, ws) {
+  const t = itemTip(it, {});
+  const body = t.querySelector(".body");
+  if (!ws) { body.append(h("div.faint", { style: { padding: "8px 0", textAlign: "center" } }, "No stats: these wings are for looks")); return t; }
+  const label = (text) => h("div", { style: { color: "var(--dim)", fontSize: "11px", margin: "2px 0" } }, text.toUpperCase());
+  const rows = (list) => list.map(([n, v]) => h("div.r", {}, h("span", {}, n), h("span.v", {}, v)));
+  body.append(label("When Equipped"), ...rows(ws.equip));
+  // the level shows in the head ("+N Name") like other gear, so the label doesn't repeat it
+  if (ws.owned.length) body.append(h("div.hr"), label("Owned Effect"), ...rows(ws.owned));
+  return t;
+}
 
 function itemTip(it, det, { heading, deltas, hint } = {}) {
   const col = gradeColor(it.grade), hb = GRADE_HEAD[it.grade] || "#2a2d34";
@@ -545,13 +586,14 @@ function itemTip(it, det, { heading, deltas, hint } = {}) {
     for (const s of stones) {
       if (!s) { st.append(h("span.faint", {}, "◇ Empty")); continue; }
       const [name, value, grade, icon] = s;
-      st.append(h("span", { class: grade && grade !== "Common" ? "good" : "" }, icon ? h("img", { src: icon }) : null, `${name}${value}`));
+      st.append(h("span", { style: { color: gradeColor(grade) } }, icon ? h("img", { src: icon }) : null, `${name}${value}`));
     }
     body.append(st);
   }
   if (det.theo_slots || det.theostones?.length) {
     hr();
-    for (const x of det.theostones?.length ? det.theostones : ["Theostone Engravable"]) body.append(h("div.theo", { class: det.theostones?.length ? "" : "faint" }, `◇  ${x}`));
+    if (!det.theostones?.length) body.append(h("div.theo.faint", {}, "◇  Theostone Engravable"));
+    for (const [x, grade] of det.theostones || []) body.append(h("div.theo", { style: { color: gradeColor(grade) } }, `◇  ${x}`));
   }
   if (det.set_name) {
     if (det.linked_skills?.length) {
@@ -591,40 +633,129 @@ function skillTip(s, info) {
     t.append(desc);
     const rows = [["Cooldown", info.cooldown], ["MP Cost", info.mp]].filter(([, v]) => v);
     if (rows.length) t.append(h("div.rows", {}, rows.map(([k, v]) => h("div.itip", {}, h("div.r", {}, h("span", {}, k), h("span.v", {}, v))))));
+    // every option the skill offers: NCSOFT doesn't say which ones the character picked; dim until the skill level unlocks it
+    if (info.specialties?.length) t.append(h("div.specs", {}, h("div.lbl", {}, "SPECIALTIES"),
+      info.specialties.map(([lv, txt]) => h("div.sp", { class: (s.level || 0) >= lv ? "" : "locked" }, h("span.lv", {}, `Lv ${lv}`), h("span", {}, txt)))));
   }
   return t;
 }
 
 // node colours as the game's board draws them (Unique corners are orange there, not item gold)
 const NODE_COLORS = { Common: "#a39d84", Rare: GRADE_COLORS.Rare, Legend: GRADE_COLORS.Legend, Unique: "#e8792b" };
+// The game's own node tiles, as NCSOFT's character page shows them: one per grade, closed and opened, and a
+// start tile per class (named as the game names classes inside). Bundled in img/daevanion, so a redesign of
+// NCSOFT's site can't break the board (source: assets.playnccdn.com/static-aion2/characters/img/daevanion/).
+const TILE = new URL("../img/daevanion/board_icon_", import.meta.url).href;   // (absolute: a CSS variable resolves url() against the stylesheet)
+const START_TILE = { Gladiator: "gladiator", Templar: "templar", Ranger: "ranger", Assassin: "assassin", Spiritmaster: "elementalist",
+  Sorcerer: "sorcerer", Cleric: "cleric", Chanter: "chanter", Brawler: "fighter" };
+const tileOf = (n, cls) => n.kind === "Start" ? (START_TILE[cls] ? `${TILE}start_${START_TILE[cls]}.png` : null)
+  : NODE_COLORS[n.grade] ? `${TILE}${n.grade.toLowerCase()}${n.opened ? "_open" : ""}.png` : null;
 
-function boardEl(d, skillHover) {
+function boardEl(d, skillHover, look = {}) {
   const rows = d.nodes.map((n) => n.row), cols = d.nodes.map((n) => n.col);
   const r0 = Math.min(...rows), c0 = Math.min(...cols), nr = Math.max(...rows) - r0 + 1, nc = Math.max(...cols) - c0 + 1;
-  const wrap = h("div", { style: { width: "100%" } });
+  const state = look.view || { zoom: 1 };
+  const ZMIN = 1, ZMAX = 4;
+  const wrap = h("div.bpanel");                                   // the board's own lit panel, like the game's window
+  const view = h("div.bview");                                    // what's in sight of the board; scrolls when zoomed in
   const el = h("div.board");
-  wrap.append(el);
-  // The whole board fits in the window (width and height); Board Effect is below it, a scroll away.
+  view.append(el);
+  // Zoom: + / − and a vertical slider on the right; the mouse wheel zooms around the pointer; drag to pan.
+  const slider = h("input.bzslider", { type: "range", min: ZMIN, max: ZMAX, step: 0.05, value: state.zoom, "aria-label": "Zoom",
+    onInput: (e) => zoomTo(+e.target.value) });
+  const zbtn = (ic, f, t) => h("button.iconbtn", { html: ICONS[ic], title: t, onClick: () => zoomTo(state.zoom * f) });
+  wrap.append(view, h("div.bzoom", {}, zbtn("plus", 1.25, "Zoom In"), slider, zbtn("min", 1 / 1.25, "Zoom Out")));
+  let fit = 14;
+  // At zoom 1 the whole board fits in the window (width and height); Board Effect is below it, a scroll away.
   const layout = () => {
     const body = wrap.closest(".pbody");
-    const w = wrap.clientWidth || 560;
+    const cs = getComputedStyle(wrap), padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    const w = (wrap.clientWidth || 560) - padX;
     let hAvail = Infinity;
     if (body) {
       const top = wrap.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop;
-      hAvail = body.clientHeight - top - 10;
+      hAvail = body.clientHeight - top - 10 - padY;
     }
-    const cell = Math.max(14, Math.min(w / nc, hAvail / nr, 44));
+    fit = Math.max(14, Math.min(w / nc, hAvail / nr, 44));
+    view.style.height = `${fit * nr}px`;
+    const cell = fit * state.zoom;
     el.style.width = `${cell * nc}px`; el.style.height = `${cell * nr}px`;
     for (const [n, node] of nodes) {
       const k = n.kind === "Start" ? cell * 0.86 : cell * 0.84;
       Object.assign(node.style, { left: `${(n.col - c0) * cell + (cell - k) / 2}px`, top: `${(n.row - r0) * cell + (cell - k) / 2}px`, width: `${k}px`, height: `${k}px` });
     }
+    wrap.classList.toggle("zoomed", state.zoom > ZMIN);
   };
+  // keeps the board point under (x, y) — view coordinates, the centre by default — where it was
+  const zoomTo = (z, x = view.clientWidth / 2, y = view.clientHeight / 2) => {
+    z = Math.min(ZMAX, Math.max(ZMIN, z));
+    if (Math.abs(z - state.zoom) < 1e-3) return;
+    const bx = view.scrollLeft + x - el.offsetLeft, by = view.scrollTop + y - el.offsetTop, k = z / state.zoom;
+    state.zoom = z;
+    slider.value = z;
+    layout();
+    view.scrollLeft = bx * k + el.offsetLeft - x;
+    view.scrollTop = by * k + el.offsetTop - y;
+  };
+  view.addEventListener("wheel", (e) => {
+    const out = e.deltaY > 0;
+    if (out ? state.zoom <= ZMIN : state.zoom >= ZMAX) return;   // nothing left to zoom: the page scrolls as usual
+    // only over the board's own grid: the panel's empty sides and edges leave the wheel to the page
+    const b = el.getBoundingClientRect();
+    if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) return;
+    e.preventDefault();
+    const r = view.getBoundingClientRect();
+    zoomTo(state.zoom * (out ? 1 / 1.15 : 1.15), e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+  // Drag pans a zoomed board. Touch: two fingers pinch-zoom around their midpoint, and one finger on an unzoomed
+  // board scrolls the page (the view takes all touches, touch-action: none, so the page can't on its own).
+  let drag = null, pinch = null;
+  const touches = new Map();
+  const spread = () => { const [a, b] = [...touches.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  view.addEventListener("pointerdown", (e) => {
+    const touch = e.pointerType === "touch";
+    if (touch) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 2) { pinch = { d: spread().d, z: state.zoom }; drag = null; hideTip(); return; }
+    if (e.button !== 0 || (state.zoom <= ZMIN && !touch)) return;
+    const page = wrap.closest(".pbody");
+    drag = { x: e.clientX, y: e.clientY, l: view.scrollLeft, t: view.scrollTop, moved: false, id: e.pointerId,
+      page: state.zoom <= ZMIN ? page : null, top: page?.scrollTop ?? 0 };
+  });
+  view.addEventListener("pointermove", (e) => {
+    if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && touches.size >= 2) {
+      const s = spread(), r = view.getBoundingClientRect();
+      zoomTo(pinch.z * s.d / pinch.d, s.x - r.left, s.y - r.top);
+      return;
+    }
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      try { view.setPointerCapture(drag.id); } catch { /* already gone */ }
+      view.classList.add("panning"); hideTip();
+    }
+    if (drag.page) drag.page.scrollTop = drag.top - dy;
+    else { view.scrollLeft = drag.l - dx; view.scrollTop = drag.t - dy; }
+  });
+  const endDrag = (e) => {
+    touches.delete(e.pointerId);
+    if (touches.size < 2) pinch = null;
+    if (drag?.moved) view.classList.remove("panning");
+    drag = null;
+  };
+  view.addEventListener("pointerup", endDrag);
+  view.addEventListener("pointercancel", endDrag);
   const nodes = [];
   for (const n of d.nodes) {
     const g = n.grade.toLowerCase();
     const node = h("div.node", { class: [n.kind === "Start" ? "start" : n.kind === "SkillLevel" ? "skill" : "", n.opened ? "open" : "closed", `g-${g}`].join(" "),
       style: { "--g": NODE_COLORS[n.grade] || "#8d8a7c" } });
+    const tile = tileOf(n, look.cls);
+    if (tile) { node.classList.add("tiled"); node.style.setProperty("--tile", `url("${tile}")`); }
+    const sicon = n.kind === "SkillLevel" && look.skillIcon?.(n);        // skill nodes show the skill, like the game
+    if (sicon) node.append(h("img.sicon", { src: sicon, alt: "", draggable: "false" }));
     if (n.kind === "SkillLevel" && skillHover) skillHover(node, n);      // the skill itself, at this character's level
     else {
       node.addEventListener("mouseenter", (e) => showTip(smallTip(n.name || n.kind, n.effects), e.clientX, e.clientY));
@@ -633,6 +764,17 @@ function boardEl(d, skillHover) {
     nodes.push([n, node]);
     el.append(node);
   }
+  // Light up the nodes whose name or effects contain the text (any case); returns how many.
+  wrap.find = (q) => {
+    const t = q.trim().toLowerCase();
+    let n = 0;
+    for (const [d2, node] of nodes) {
+      const hit = !!t && [d2.name, d2.kind, ...(d2.effects || [])].some((x) => String(x || "").toLowerCase().includes(t));
+      node.classList.toggle("hit", hit);
+      n += hit;
+    }
+    return n;
+  };
   const ro = new ResizeObserver(() => layout());
   ro.observe(wrap);
   requestAnimationFrame(() => { const body = wrap.closest(".pbody"); if (body) ro.observe(body); layout(); });

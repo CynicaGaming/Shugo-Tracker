@@ -9,15 +9,18 @@ desktop/                 the Windows app (Electron)
   main.js                windows, pop-outs, tooltips window, notifications, the hidden Server Status page, IPC
   preload.js             the only bridge from the page to main.js and the core (window.shugo)
   updater.js             self-update from GitHub Releases (checksum-verified)
+  pages.js               which pages are the app's own (trusted with the window controls and the core)
+  iconcache.js           item and skill icons kept in cache\icons (shrunk to 128 px); main.js routes https through it; Android: IconCache.kt
   renderer/              the page: index.html, js/*.js (ES modules), css/*.css. Shared with the Android app
   launcher/Launcher.cs   the small exe users run: unpacks the app once per version and starts it
   build-exe.ps1          builds desktop/dist/ShugoTracker.exe
-  test/                  shots.js (CI screenshots), readme.js (README screenshots), unit.mjs (node --test)
+  test/                  *.test.mjs (npm test), ui.e2e.mjs (click-through), shots.js and readme.js (screenshots)
 shugotracker/            the core (Python): everything that isn't drawing the window
   core.py                the core: JSON lines over stdin/stdout, one rpc_* method per request
   aion2api.py, store.py  NCSOFT's search and character API; the profile cache (SQLite)
-  profile.py, skilldata.py  profiles and skill descriptions (data/skills.json.gz)
+  profile.py, skilldata.py, wingdata.py  profiles, skill descriptions (data/skills.json.gz), wing stats (data/wings.json)
   nearby.py, capture.py, protocol.py, tracker.py, reassembly.py, lz4block.py   Nearby: reading the game's traffic
+  capturehelper.py       Nearby's capture helper: the only part run as administrator (shugo-core --capture)
   pvplog.py              the PVP Log
   status.py              Server Status: the server table, the official boards, alerts
   notifications.py       the notifications log (the bell)
@@ -55,13 +58,10 @@ python -m shugotracker.devserver --demo --port 8790    # then open http://127.0.
 ## Tests
 
 ```
-python -m unittest discover -s tests -t .   # the core, including replays of real Nearby recordings
-node --test desktop/test/unit.mjs           # the page's helpers
+python tools/check.py          # every offline test: core, window and click-through (see TESTING.md)
 ```
 
-On every push to `main`, the **Tests** workflow runs the tests above, a live search against NCSOFT, and a build of
-the exe. It then starts the exe on Windows and takes screenshots of every screen. The screenshots go to the
-`ci-screenshots` branch. The **Android** workflow builds the APK and starts it in an emulator.
+[TESTING.md](TESTING.md) has the test layers, what blocks a release, and what to check by hand before one.
 
 ## Building
 
@@ -93,4 +93,6 @@ up within the hour.
 
 - The usage statistics server (a Cloudflare Worker) and its admin panel are kept outside this repository.
 - Server ids and names come from the GPL-3.0 A2Tools-DPS-Meter project (see `shugotracker/server_table.py`).
-- Skill descriptions are refreshed weekly by the **Update skill data** workflow (`tools/fetch_skills.py`).
+- Skill descriptions (`shugotracker/data/skills.json.gz`) and wing stats (`shugotracker/data/wings.json`) ship with
+  the app, keyed by the game's IDs. After a patch that adds or changes a class, run `python tools/fetch_skills.py`
+  (Shugo.GG's public skill pages) and commit the file. Wings are edited by hand: `wingdata.py` shows an entry's shape.
