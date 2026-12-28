@@ -1,0 +1,12 @@
+OKstartup first start (unpacks): 5.38 s
+startup start 2: 0.65 s
+startup start 3: 0.62 s
+window: 2026-12-28 18:28:36.546 AION 2 running: gold icon
+notifications shortcut: True (com.cynicagaming.shugotracker)
+exe: 156.1 MB
+  D:\a\_temp\portable\app
+  D:\a\_temp\portable\cache
+  D:\a\_temp\portable\data
+  D:\a\_temp\portable\logs
+  D:\a\_temp\portable\ShugoTracker.exe
+  D:\a\_temp\portable\app\0.0.0-dev-b70c3e7b
