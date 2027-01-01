@@ -59,7 +59,7 @@ chaquopy {
 
 dependencies {
     implementation("androidx.webkit:webkit:1.11.0")
-    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.core:core-ktx:1.20.0")
 }
 
 // The same code the desktop app ships, copied in at build time (one source of truth).
